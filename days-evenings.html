@@ -12,14 +12,12 @@
 <link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js">
 <link rel="preload" as="script" href="portada-sol.js?v=23">
 <script>
-// the way in of the cover (portada-sol.js): once per visit, when somebody arrives at the top. Going back home doesn't repeat it; reloading does
+// the way in of the cover (portada-sol.js): whenever somebody arrives at the top from outside, and on reload. Moving around the site doesn't repeat it
 (() => { try {
   const nav = performance.getEntriesByType('navigation')[0], type = nav ? nav.type : 'navigate';
-  // remembered in two places, because opened as files the browser can lose sessionStorage between pages; window.name lives as long as the tab
-  const seen = sessionStorage.getItem('cover-in') || window.name.includes('cover-in'); sessionStorage.setItem('cover-in', '1');
-  if (!window.name.includes('cover-in')) window.name = (window.name + ' cover-in').trim();
+  // no memory of earlier visits: every arrival from outside the site plays it. Links inside the site carry ?world= or #work, and going back is back_forward
   const y = type === 'reload' ? +sessionStorage.getItem('cover-y') || 0 : 0;
-  if (type === 'back_forward' || y > 40 || (type !== 'reload' && (seen || document.referrer.startsWith(location.origin))) || (location.hash && location.hash !== '#top')
+  if (type === 'back_forward' || y > 40 || (type !== 'reload' && document.referrer.startsWith(location.origin) && location.protocol !== 'file:') || (location.hash && location.hash !== '#top')
     // links inside the site (the name, Days, Evenings) carry ?world=, so they never replay it; only reloading does
     || (type !== 'reload' && new URLSearchParams(location.search).has('world')) || new URLSearchParams(location.search).get('world') === 'evenings' || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
   localStorage.setItem('world', 'days');
