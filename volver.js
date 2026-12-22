@@ -1,7 +1,7 @@
 // Case pages: a two-finger swipe to the right on the trackpad goes back to Days at once,
 // instead of the browser's slow back gesture with its arrow
 (() => {
-  document.documentElement.style.overscrollBehaviorX = 'none';   // no browser arrow
+  if (matchMedia('(pointer:fine)').matches) document.documentElement.style.overscrollBehaviorX = 'none';   // no browser arrow; phones keep their own swipe back
   const sideways = el => { for (; el instanceof Element && el !== document.body; el = el.parentElement) { const o = getComputedStyle(el).overflowX; if ((o === 'auto' || o === 'scroll') && el.scrollWidth > el.clientWidth + 1) return true; } return false; };
   let x = 0, y = 0, last = 0, gone = false;
   addEventListener('wheel', e => {

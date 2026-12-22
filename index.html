@@ -28,7 +28,8 @@
 </script>
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
-  html,body{overflow-x:clip;overscroll-behavior-x:none}
+  html,body{overflow-x:clip}
+  @media (pointer:fine){html,body{overscroll-behavior-x:none}}   /* mouse and trackpad only: on a phone the edge swipe back must keep working */
   body{--bg:var(--color-background-default);--fg:var(--color-text-primary);--fg2:var(--color-text-secondary);--line:var(--color-border-subtle);
        background:var(--bg);color:var(--fg);font-family:var(--font-family-sans);-webkit-font-smoothing:antialiased}
   body.ready{transition:background-color .4s,color .4s}
