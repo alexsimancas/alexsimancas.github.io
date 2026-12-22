@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script src="castellano.js?v=1"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Alex Simancas · Days and Evenings</title>
 <link rel="stylesheet" href="design-system-tokens.css">
@@ -10,7 +11,7 @@
 <link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js">
 <link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js">
 <link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js">
-<link rel="preload" as="script" href="portada-sol.js?v=25">
+<link rel="preload" as="script" href="portada-sol.js?v=27">
 <script>
 // the way in of the cover (portada-sol.js): whenever somebody arrives at the top from outside, and on reload. Moving around the site doesn't repeat it
 (() => { try {
@@ -941,7 +942,7 @@ status: reviewed
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
-<script src="portada-sol.js?v=25"></script>
+<script src="portada-sol.js?v=27"></script>
 <script>
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 // the tattoo stencil draws itself while you scroll through its section
@@ -1509,22 +1510,43 @@ function openGate(world, again) {
   gsap.set(leaves, { autoAlpha: 0 });
   const tl = gsap.timeline({ defaults: { ease: 'power3.inOut' } });
   if (innerWidth < 768) {
-    // phone: night falls, the two halves swing out to the sides, and Evenings is there behind them
+    // phone: the two halves swing open on their hinges, like a real gate. Through the gap the night comes out,
+    // fills the screen, and Evenings is there. The drawing only moves as a whole, it is never redrawn
+    const g2 = door.querySelector('.gate').getBoundingClientRect(), W = innerWidth, H = innerHeight;
+    const mid = g2.left + g2.width / 2, box = (l, r) => `inset(${g2.top}px ${W - r}px ${H - g2.bottom}px ${l}px)`;
+    const night = document.createElement('div');
+    night.style.cssText = `position:absolute;inset:0;background:#111;clip-path:${box(mid, mid + .01)}`;
+    const half = g2.width / 2, P = 700;
+    const gap = () => { const a = Math.abs(gsap.getProperty(clones[0], 'rotationY')) * Math.PI / 180, d = half * Math.cos(a) * P / (P + half * Math.sin(a));
+      night.style.clipPath = box(g2.left + d, g2.right - d + .01); };
+    veil.prepend(night);
+    const swap = () => {
+      applyWorld(world); buildMotion();
+      gsap.set('.ev-title > *', { autoAlpha: 0, y: 16 });
+      const y = document.querySelector('.ev-hero').getBoundingClientRect().top + scrollY;
+      lenis ? lenis.scrollTo(y, { immediate: true, force: true }) : scrollTo(0, y);
+      ScrollTrigger.update();
+    };
+    const done = () => { veil.remove(); gsap.set([leaves, '#door > *'], { clearProps: 'all' }); passing = false; gateDrawn = false; };
+    if (reduce) {   // no swinging for people who asked for less motion: a plain fade into Evenings
+      tl.to(night, { clipPath: 'inset(0px 0px 0px 0px)', duration: .01 }, 0).fromTo(veil, { opacity: 0 }, { opacity: 1, duration: .3, ease: 'none' }, 0)
+        .add(swap, .3).to(veil, { opacity: 0, duration: .3, ease: 'none' }, .35).set('.ev-title > *', { autoAlpha: 1, y: 0 }, .35).add(done, .7);
+      return;
+    }
+    gsap.set(clones, { transformPerspective: P });
     tl.to('#door > :not(.gate)', { autoAlpha: 0, y: -8, duration: .25, ease: 'power2.out' }, 0)
-      .fromTo(veil, { backgroundColor: 'rgba(17,17,17,0)', '--fg': '#111111' }, { backgroundColor: 'rgba(17,17,17,1)', '--fg': '#ffffff', duration: .5, ease: 'power2.inOut' }, 0)
-      .to(clones[0], { xPercent: -75, duration: 1.2 }, .4)
-      .to(clones[1], { xPercent: 75, duration: 1.2 }, .4)
-      .add(() => {
-        applyWorld(world); buildMotion();
-        gsap.set('.ev-title > *', { autoAlpha: 0, y: 16 });
-        const y = document.querySelector('.ev-hero').getBoundingClientRect().top + scrollY;
-        lenis ? lenis.scrollTo(y, { immediate: true, force: true }) : scrollTo(0, y);
-        ScrollTrigger.update();
-      }, .5)
-      .to(veil, { backgroundColor: 'rgba(17,17,17,0)', duration: .5, ease: 'none' }, .9)
-      .to('.ev-title > *', { autoAlpha: 1, y: 0, duration: .6, ease: 'power3.out', stagger: .08 }, 1)
-      .to(clones, { opacity: 0, duration: .4, ease: 'none' }, 1.2)
-      .add(() => { veil.remove(); gsap.set([leaves, '#door > *'], { clearProps: 'all' }); passing = false; gateDrawn = false; }, 1.7);
+      // the halves turn on the outer edge; the gap between them opens onto the night
+      // (the gap is worked out from the turn itself, with the same perspective, so it always meets the inner edges)
+      .to(clones[0], { rotationY: 80, duration: 1.2, ease: 'power2.inOut', onUpdate: gap }, .1)
+      .to(clones[1], { rotationY: -80, duration: 1.2, ease: 'power2.inOut' }, .1)
+      // then the night comes through the gate and fills the screen; the gate fades as you pass it
+      .fromTo(night, { clipPath: () => night.style.clipPath }, { clipPath: 'inset(0px 0px 0px 0px)', duration: .55, ease: 'power2.in', immediateRender: false }, 1.15)
+      .to(clones, { opacity: 0, duration: .45, ease: 'power2.in' }, 1.15)
+      .add(swap, 1.72)
+      // the page behind is already Evenings, the same dark: lift the veil and the title comes in
+      .to(veil, { opacity: 0, duration: .35, ease: 'none' }, 1.76)
+      .to('.ev-title > *', { autoAlpha: 1, y: 0, duration: .6, ease: 'power3.out', stagger: .08 }, 1.76)
+      .add(done, 2.25);
     return;
   }
   tl.to('#door > :not(.gate)', { autoAlpha: 0, y: -8, duration: .25, ease: 'power2.out' }, 0)

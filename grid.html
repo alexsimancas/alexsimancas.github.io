@@ -235,14 +235,19 @@
   document.body.appendChild(tip);
   const NEED = 140; let pull = 0, t, gone = false;
   const show = p => { tip.style.setProperty('--p', Math.min(Math.max(p, 0), 1)); tip.classList.toggle('ready', p >= 1); };
-  const go = () => { if (gone) return; gone = true; location.href = href; };
+  // leaving goes back through history, like the phone's own swipe: no new page piles up, and Days is where you left it
+  const go = () => { if (gone) return; gone = true;
+    const ref = document.referrer, home = !ref || /(days-evenings(\.html)?|index(\.html)?|\/)$/.test(new URL(ref, location.href).pathname);
+    if (home && history.length > 1) history.back(); else location.href = href; };
+  const sideways = el => { for (; el instanceof Element && el !== document.body; el = el.parentElement) { const o = getComputedStyle(el).overflowX; if ((o === 'auto' || o === 'scroll') && el.scrollWidth > el.clientWidth + 1) return true; } return false; };
   addEventListener('wheel', e => {
     if (gone || Math.abs(e.deltaX) <= Math.abs(e.deltaY) * 1.5) return;
     pull = Math.max(0, pull - e.deltaX); show(pull / NEED);
     clearTimeout(t); t = setTimeout(() => { if (pull >= NEED) go(); else { pull = 0; show(0); } }, 180);
   }, { passive: true });
   let x0 = null, y0 = 0, dx = 0;
-  addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; }, { passive: true });
+  // from the very edge the phone does its own swipe back; inside a row that scrolls sideways the finger is for that row
+  addEventListener('touchstart', e => { const t0 = e.touches[0]; dx = 0; x0 = t0.clientX < 24 || sideways(e.target) ? null : t0.clientX; y0 = t0.clientY; }, { passive: true });
   addEventListener('touchmove', e => {
     if (x0 === null) return;
     dx = e.touches[0].clientX - x0; const dy = e.touches[0].clientY - y0;

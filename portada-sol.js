@@ -3,6 +3,8 @@
 // t goes from before sunrise (0) to night (1). RISE and SET are the moments the sun sits on the horizon.
 const RISE=.07,SET=.93,DAY=.33,still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const $=i=>document.getElementById(i),cover=$('top'),sun=$('sun'),root=document.documentElement,gd=$('gd'),ge=$('ge'),time=$('time'),cv=$('c'),g=cv.getContext('2d'),dv=$('disc'),d=dv.getContext('2d');
+// a browser in Spanish gets the sentence written in Spanish (castellano.js sets data-es), before anything splits it into words
+if(root.dataset.es==='1'){const h=cover.querySelector('h1'),bd=h.querySelector('[data-go="days"]'),be=h.querySelector('[data-go="evenings"]');bd.textContent='días';be.textContent='tardes';h.replaceChildren('Soy Alex. Paso los ',bd,' encajando ilustraciones en una cuadrícula y las ',be,' dibujando fuera de ella.')}
 const chalk=new Image();chalk.src='prototype-img/cover/chalk.png';
 let intro=false,T=9,fast=1,lift=0,over=false,mark=0,look=[0,0],lean=[0,0],mine=false,stale=false,begun=false;let CELL=64,M=24,W,H,D,Y,CX,RX,RY,small,t=0,goal=0,v=0,held=false,used=false,boil=false,trace=0,raf=0,was=0,sx,sy,R;
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),ease=x=>{x=clamp(x);return x*x*(3-2*x)};
@@ -119,4 +121,16 @@ addEventListener('pagehide',()=>{try{sessionStorage.setItem('cover-y',scrollY)}c
 if(!still)setInterval(()=>{if(boil&&begun&&!raf&&!document.hidden&&scrollY<H)paint()},280);
 // a page translator (Google, Safari) drops the spaces around the two underlined words: when that happens, put the gap back
 {const h=cover.querySelector('h1');const gap=()=>h.querySelectorAll('.w').forEach(b=>{const p=b.previousSibling,n=b.nextSibling;b.style.marginLeft=p&&!/\s$/.test(p.textContent)?'.25em':'';b.style.marginRight=n&&!/^[\s.,;:!?]/.test(n.textContent)?'.25em':''});if(h){new MutationObserver(gap).observe(h,{childList:true,subtree:true,characterData:true});gap()}}
+// a machine translation of this sentence comes out broken, because the two words cut it in three pieces.
+// When the page is being translated into Spanish, show it written in proper Spanish instead, and leave it alone;
+// when the translation is switched off, the English comes back
+{const h=cover.querySelector('h1'),bd=h&&h.querySelector('[data-go="days"]'),be=h&&h.querySelector('[data-go="evenings"]');
+ if(h&&bd&&be){const plain=t=>t.replace(/\s+/g,' ').trim(),EN=plain(h.textContent);let es=root.dataset.es==='1';
+  const set=(a,d,b,e,c)=>{bd.textContent=d;be.textContent=e;h.replaceChildren(a,bd,b,be,c)};
+  const check=()=>{const lang=(root.lang||'').toLowerCase(),moved=root.className.includes('translated')||plain(h.textContent)!==EN;
+   const want=moved&&(lang.startsWith('es')||(!lang||lang.startsWith('en'))&&(navigator.language||'').toLowerCase().startsWith('es'));
+   if(want&&!es){es=true;h.setAttribute('translate','no');set('Soy Alex. Paso los ','días',' encajando ilustraciones en una cuadrícula y las ','tardes',' dibujando fuera de ella.')}
+   else if(es&&lang.startsWith('en')&&!root.className.includes('translated')){es=false;h.removeAttribute('translate');set('I\u2019m Alex. I spend my ','days',' fitting illustrations into a grid, and my ','evenings',' drawing outside it.')}};
+  new MutationObserver(check).observe(h,{childList:true,subtree:true,characterData:true});
+  new MutationObserver(check).observe(root,{attributes:true,attributeFilter:['lang','class']})}}
 })();
