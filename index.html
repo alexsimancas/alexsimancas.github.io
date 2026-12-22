@@ -938,6 +938,37 @@ let lenis;
 { const down = () => document.documentElement.classList.toggle('down', scrollY > 4); addEventListener('scroll', down, { passive: true }); down(); }
 let gateDrawn = false;   // the Days gate, once drawn by scrolling
 let regate = null;
+// night falling on the Days page while the gate opens: the page colours slide to the Evenings ones
+const dusk = { p: 0 }, duskKeys = ['--bg', '--fg', '--fg2', '--line'];
+let duskFrom = null, duskTo = null;
+function paintDusk() {
+  const st = document.body.style;
+  if (dusk.p <= .001) { duskKeys.forEach(k => st.removeProperty(k)); st.removeProperty('transition'); return; }
+  if (!duskFrom) {
+    const b = getComputedStyle(document.body), r = getComputedStyle(document.documentElement);
+    duskFrom = duskKeys.map(k => b.getPropertyValue(k).trim());
+    duskTo = ['--color-background-inverse', '--color-text-inverse', '--color-text-inverse-secondary', '--color-border-inverse'].map(k => r.getPropertyValue(k).trim());
+  }
+  st.transition = 'none';
+  duskKeys.forEach((k, i) => st.setProperty(k, gsap.utils.interpolate(duskFrom[i], duskTo[i], dusk.p)));
+}
+// the end of the opening: you are through. Evenings takes over with its gate exactly where the Days one was
+let passing = false;
+function passThrough() {
+  if (passing || document.body.dataset.world !== 'days') return;
+  passing = true;
+  const door = document.getElementById('door'), top = door.querySelector('.gate').getBoundingClientRect().top;
+  gsap.delayedCall(0, () => {
+    dusk.p = 0; paintDusk(); gateDrawn = false;
+    applyWorld('evenings'); buildMotion();
+    gsap.set([...door.querySelectorAll('.leaf'), ...door.children], { clearProps: 'transform,opacity,visibility' });
+    const y = innerWidth < 768 ? document.querySelector('.ev-hero').getBoundingClientRect().top + scrollY : document.querySelector('.ev-hero .gate').getBoundingClientRect().top + scrollY - top;   // phone: land on the Evenings title
+    lenis ? lenis.scrollTo(y, { immediate: true, force: true }) : scrollTo(0, y);
+    ScrollTrigger.update();
+    gsap.fromTo('.ev-title > *', { autoAlpha: 0, y: 16 }, { autoAlpha: 1, y: 0, duration: .6, ease: 'power3.out', stagger: .08 });
+    passing = false;
+  });
+}
 addEventListener('scroll', () => { if (!gateDrawn || !regate || document.body.dataset.world !== 'days') return; const d = document.getElementById('door'); if (d && d.getBoundingClientRect().top > innerHeight) regate(); }, { passive: true });
 let strip = null, stripHeld = false;   // the sideways strip of Days projects: its ScrollTrigger, and if a hand is on it
 function buildMotion() {
@@ -972,32 +1003,53 @@ function buildMotion() {
     // phone: no pinning (it left a tall empty screen with no button); the gate draws as it scrolls past and Come in is always there
     // once the gate is fully drawn it never undraws while you scroll back up. When you have gone back up past it
     // (the gate out of sight below), it resets, so coming down again it draws once more
-    const drawn = () => { gateDrawn = true; gsap.set([...leafL, ...leafR], { '--off': 0 }); gsap.set('#door .btn', { autoAlpha: 1, y: 0 }); };
-    const keep = (tl, at) => tl.eventCallback('onUpdate', () => { if (!gateDrawn && tl.progress() >= at) gsap.delayedCall(0, () => { tl.getChildren().forEach(c => c.data !== 'hold' && c.kill()); drawn(); }); });
+    const drawn = () => { gateDrawn = true; gsap.set([...leafL, ...leafR], { '--off': 0 }); if (!phone && dusk.p <= .001) gsap.set('#door .btn', { autoAlpha: 1, y: 0 }); };
+    const keep = (tl, at) => tl.eventCallback('onUpdate', () => { if (!gateDrawn && tl.progress() >= at) gsap.delayedCall(0, () => { tl.getChildren().forEach(c => c.data !== 'hold' && c.data !== 'open' && c.kill()); drawn(); }); });
     const draw = tl => tl.fromTo(leafL, { '--off': 1 }, { '--off': 0, ease: 'none', duration: 1, stagger: { amount: 2 } }, 0)
       .fromTo(leafR, { '--off': 1 }, { '--off': 0, ease: 'none', duration: 1, stagger: { amount: 2 } }, 0);
+    // keep scrolling and the gate opens: the halves slide apart to where they sit in Evenings, night falls on the page,
+    // and at the end you are through, in Evenings. Come in stays as the shortcut
+    const door = document.getElementById('door'), gateEl = door.querySelector('.gate');
+    const spread = () => phone ? gateEl.offsetWidth / 2 - 24 : 280;
+    const centre = () => phone ? 0 : innerHeight / 2 - (gateEl.offsetTop + gateEl.offsetHeight / 2);
+    const open = tl => tl.to(dusk, { p: 1, duration: 1, ease: 'none', onUpdate: paintDusk, data: 'open' })
+      .to('#door > :not(.gate)', { autoAlpha: 0, y: -8, duration: .35, ease: 'none', data: 'open' }, '<')
+      .to(gateEl, { y: centre, duration: 1, ease: 'power1.inOut', data: 'open' }, '<')
+      .to('#door .leaf.l', { x: () => -spread(), opacity: phone ? .35 : 1, duration: 1, ease: 'power1.inOut', data: 'open' }, '<')
+      .to('#door .leaf.r', { x: spread, opacity: phone ? .35 : 1, duration: 1, ease: 'power1.inOut', data: 'open' }, '<')
+      .to({}, { duration: .25, data: 'open' });
+    // the opening on its own, for a gate that is already drawn
+    const makeOpen = () => open(gsap.timeline({ scrollTrigger: { trigger: door, start: phone ? 'center center' : 'top top', end: '+=150%', pin: true, scrub: 0.6, invalidateOnRefresh: true, onLeave: passThrough } }));
     const makeGate = () => {
     if (gateDrawn) drawn();
-    if (innerWidth < 768) {
-      if (!gateDrawn) keep(draw(gsap.timeline({ scrollTrigger: { trigger: '#door .gate', start: 'top 90%', end: 'bottom 50%', scrub: 0.6 } })), .999);
-    } else {
-      // once drawn, the gate lets go: scrolling back up never stops on it, and passing it down doesn't hold you either.
-      // Its pinned stretch is taken out without the page jumping
-      const unpin = (st, inside) => { const y = inside ? st.start : scrollY - (st.end - st.start); st.kill(true, true); lenis.scrollTo(y, { immediate: true, force: true }); ScrollTrigger.refresh(); };
-      const tl = gsap.timeline({ scrollTrigger: { trigger: '#door', start: 'top top', end: '+=220%', pin: !gateDrawn, scrub: 0.6,
-        onUpdate: st => { if (gateDrawn && st.pin && st.direction < 0 && st.isActive) unpin(st, true); },
-        onLeave: st => { if (gateDrawn && st.pin) unpin(st, false); } } });
-      if (!gateDrawn) { draw(tl)
+    if (phone) {
+      if (!gateDrawn) keep(draw(gsap.timeline({ scrollTrigger: { trigger: gateEl, start: 'top 90%', end: 'center 60%', scrub: 0.6 } })), .999);
+      makeOpen();
+    } else if (gateDrawn) makeOpen();
+    else {
+      // once drawn, the gate lets go going up: scrolling back up never stops on it. Its pinned stretch is taken out
+      // without the page jumping, and the opening waits on its own for the next time you come down
+      const unpin = st => { const y = st.start; st.kill(true, true); dusk.p = 0; paintDusk(); gsap.set(['#door > *', '#door .leaf'], { clearProps: 'transform,opacity,visibility' }); gsap.set('#door .btn', { autoAlpha: 1, y: 0 }); lenis.scrollTo(y, { immediate: true, force: true }); makeOpen(); ScrollTrigger.refresh(); };
+      let openAt = 1;
+      const tl = gsap.timeline({ scrollTrigger: { trigger: door, start: 'top top', end: '+=260%', pin: true, scrub: 0.6, invalidateOnRefresh: true,
+        onUpdate: st => { if (gateDrawn && st.direction < 0 && st.isActive && st.progress < openAt) unpin(st); },
+        onLeave: passThrough } });
+      draw(tl)
         // Come in shows up only once the gate is fully drawn
-        .fromTo('#door .btn', { autoAlpha: 0, y: 16 }, { autoAlpha: 1, y: 0, duration: 0.3, ease: 'power2.out' }); keep(tl, 3.3 / 4.7); }
-      // then the gate stays put for a while, so a fast scroll doesn't carry you past it before you can press Come in
-      tl.to({}, { duration: 1.4, data: 'hold' });
+        .fromTo('#door .btn', { autoAlpha: 0, y: 16 }, { autoAlpha: 1, y: 0, duration: 0.3, ease: 'power2.out' });
+      const drawnAt = tl.duration();
+      // a short pause with the gate drawn and Come in there, then it starts to open
+      tl.to({}, { duration: .6, data: 'hold' });
+      openAt = tl.duration();
+      open(tl);
+      openAt /= tl.duration(); keep(tl, drawnAt / tl.duration());
     }
     };
     makeGate();
     regate = () => {   // back up past the gate: undraw it and set it up again, out of sight, so nothing jumps
       const door = document.getElementById('door');
       ScrollTrigger.getAll().filter(t => t.trigger === door || door.contains(t.trigger)).forEach(t => t.kill(true));
+      dusk.p = 0; paintDusk(); gsap.set(['#door > *', '#door .leaf'], { clearProps: 'transform,opacity,visibility' });
       gateDrawn = false; gsap.set([...leafL, ...leafR], { '--off': 1 }); if (innerWidth >= 768) gsap.set('#door .btn', { autoAlpha: 0, y: 16 });
       makeGate(); ScrollTrigger.refresh();
     };
