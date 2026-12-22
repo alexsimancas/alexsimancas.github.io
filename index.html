@@ -178,7 +178,7 @@
   .gate.open .leaf.l{transform:translateX(-280px)}
   .gate.open .leaf.r{transform:translateX(280px)}
   @media (max-width:767px){.ev-hero{height:auto;padding-top:var(--spacing-padding-layout-default);padding-bottom:var(--spacing-padding-layout-default)}}   /* phone: no full empty screen around the Evenings title */
-  @media (max-width:767px){.gate.open .leaf{opacity:.35}.gate.open .leaf.l{transform:translateX(calc(-50% + 24px))}.gate.open .leaf.r{transform:translateX(calc(50% - 24px))}.ev-hero .ev-title{padding:0 40px}}   /* phone: 40px of gate each side, then 16px of air before the text */
+  @media (max-width:767px){.ev-hero{gap:var(--spacing-gap-lg);padding-top:var(--spacing-padding-layout-spacious)}.ev-hero .gate,.ev-hero .ev-title{grid-area:auto}.ev-hero .gate{width:84%;justify-self:center}.gate.open .leaf{opacity:1}.gate.open .leaf.l{transform:translateX(-10%)}.gate.open .leaf.r{transform:translateX(10%)}}   /* phone: the whole gate, open and smaller, above the title, instead of two dark slivers at the edges. The computer is untouched */
   .gate.open path{--off:0}
   .ev-title{grid-area:1/1;position:relative;z-index:2;display:grid;justify-items:center;gap:var(--spacing-gap-sm);text-align:center}
   .ev-title p{color:var(--fg2)}
@@ -453,11 +453,12 @@
     .corner{position:absolute}
     /* Days: title, then its label underneath */
     .head{flex-direction:column;align-items:flex-start;gap:8px;padding-top:var(--spacing-padding-layout-spacious)}
-    /* Days: projects one under the other, no sideways pinning */
-    .dstick{height:auto;overflow:visible;display:block}
-    .dtrack{flex-direction:column;width:auto;gap:var(--spacing-padding-layout-spacious);padding:0 var(--spacing-padding-layout-compact);transform:none !important}
-    .dtrack .project{width:auto}
-    .dcount{display:none}
+    /* Days: the projects slide sideways with the finger, one at a time, like on the computer. No pinning */
+    .dstick{height:auto;overflow-x:auto;overflow-y:hidden;display:block;scroll-snap-type:x mandatory;touch-action:auto;cursor:auto;scrollbar-width:none;padding-bottom:var(--spacing-gap-md)}
+    .dstick::-webkit-scrollbar{display:none}
+    .dtrack{flex-direction:row;width:max-content;gap:var(--spacing-gap-md);padding:0 var(--spacing-padding-layout-compact);transform:none !important}
+    .dtrack .project{width:86vw;scroll-snap-align:start;scroll-margin-left:var(--spacing-padding-layout-compact)}
+    .dcount{position:static;margin:var(--spacing-gap-md) var(--spacing-padding-layout-compact) 0}
     /* Evenings cards: title, then the small label */
     .card-meta{flex-direction:column;align-items:flex-start;gap:8px}
     /* gallery: every image fits the screen width */
@@ -954,7 +955,7 @@ function paintDusk() {
   duskKeys.forEach((k, i) => st.setProperty(k, gsap.utils.interpolate(duskFrom[i], duskTo[i], dusk.p)));
 }
 // the end of the opening: you are through. Evenings takes over with its gate exactly where the Days one was
-let passing = false;
+let passing = false, gateRest = .85;   // gateRest: where in the pinned gate it stands drawn with Come in, before it opens
 function passThrough() {
   if (passing || document.body.dataset.world !== 'days') return;
   passing = true;
@@ -1020,12 +1021,12 @@ function buildMotion() {
       .to('#door .leaf.r', { x: spread, opacity: phone ? .35 : 1, duration: 2.4, ease: 'power1.inOut', data: 'open' }, '<')
       .to({}, { duration: .4, data: 'open' });
     // the opening on its own, for a gate that is already drawn
-    const makeOpen = () => open(gsap.timeline({ scrollTrigger: { trigger: door, start: phone ? 'center center' : 'top top', end: '+=280%', pin: true, scrub: 0.6, invalidateOnRefresh: true, onLeave: passThrough } }));
+    const makeOpen = () => { gateRest = 0; open(gsap.timeline({ scrollTrigger: { trigger: door, start: phone ? 'center center' : 'top top', end: '+=280%', pin: true, scrub: 0.6, invalidateOnRefresh: true, onLeave: passThrough } })); };
     const makeGate = () => {
     if (gateDrawn) drawn();
     if (phone) {
+      // phone: the gate draws as it scrolls past and Come in does the rest (opening it by scrolling was confusing on a phone)
       if (!gateDrawn) keep(draw(gsap.timeline({ scrollTrigger: { trigger: gateEl, start: 'top 90%', end: 'center 60%', scrub: 0.6 } })), .999);
-      makeOpen();
     } else if (gateDrawn) makeOpen();
     else {
       // once drawn, the gate lets go going up: scrolling back up never stops on it. Its pinned stretch is taken out
@@ -1038,12 +1039,12 @@ function buildMotion() {
       draw(tl)
         // Come in shows up only once the gate is fully drawn
         .fromTo('#door .btn', { autoAlpha: 0, y: 16 }, { autoAlpha: 1, y: 0, duration: 0.3, ease: 'power2.out' });
-      const drawnAt = tl.duration();
+      const drawnAt = tl.duration(); gateRest = (drawnAt + .3) / 1;
       // a short pause with the gate drawn and Come in there, then it starts to open
       tl.to({}, { duration: .6, data: 'hold' });
       openAt = tl.duration();
       open(tl);
-      openAt /= tl.duration(); keep(tl, drawnAt / tl.duration());
+      gateRest = (drawnAt + .3) / tl.duration(); openAt /= tl.duration(); keep(tl, drawnAt / tl.duration());
     }
     };
     makeGate();
@@ -1315,6 +1316,10 @@ addEventListener('resize', sizeGallery);
 let skipPop = false;
 function layerClosed(id) { if (history.state && history.state.layer === id) { skipPop = true; history.back(); } }
 gallery.querySelector('.close').addEventListener('click', () => gallery.close());
+// closing a gallery puts you back on what opened it (Safari doesn't focus buttons on click, so it is kept by hand)
+let galleryFrom = null;
+addEventListener('click', e => { if (!gallery.open) galleryFrom = e.target.closest('a,button,[tabindex]'); }, true);
+gallery.addEventListener('close', () => { if (galleryFrom && galleryFrom.isConnected) galleryFrom.focus({ preventScroll: true }); });
 gallery.addEventListener('close', () => { gallery.querySelectorAll('video').forEach(v => v.pause()); layerClosed('gallery'); });
 // click a drawing: it opens big in the middle and leans a little towards the cursor (perspective + rotateX/Y, with a soft light)
 (() => {
@@ -1445,7 +1450,7 @@ function stripEnds(i, n) { const [a, b] = stripBox.querySelectorAll('.dcount but
   // two fingers sideways on a trackpad
   stripBox.addEventListener('wheel', e => { if (!wide() || !strip || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return; e.preventDefault(); e.stopPropagation(); move(at() + e.deltaX, { immediate: true }); }, { passive: false });
   stripBox.querySelectorAll('.dcount button').forEach(b => b.addEventListener('click', () => go(near(at()) + +b.dataset.step)));
-  if (!hasGsap) stripBox.addEventListener('scroll', () => { const i = near(at()); document.getElementById('dcount').textContent = `0${i + 1} / 0${cards.length}`; stripEnds(i, cards.length); }, { passive: true });
+  stripBox.addEventListener('scroll', () => { if (strip) return; const i = near(at()); document.getElementById('dcount').textContent = `0${i + 1} / 0${cards.length}`; stripEnds(i, cards.length); }, { passive: true });
   // arrow keys while the strip is on screen, and Tab brings the project you land on
   addEventListener('keydown', e => { if (e.defaultPrevented || !strip || scrollY < strip.start - 1 || scrollY > strip.end + 1 || e.metaKey || e.ctrlKey || e.altKey || e.target.closest('.switch,.sun,dialog') || !/^Arrow(Left|Right)$/.test(e.key)) return; e.preventDefault(); go(near(at()) + (e.key === 'ArrowRight' ? 1 : -1)); });
   stripRow.addEventListener('focusin', e => { if (!wide() || !e.target.matches(':focus-visible')) return; const i = cards.indexOf(e.target.closest('.project')); if (strip) stripBox.scrollLeft = 0; if (i !== near(at())) go(i); });
@@ -1469,9 +1474,10 @@ function openGate(world, again) {
   const g = door.querySelector('.gate').getBoundingClientRect();
   if (!again && lenis && (g.top < 0 || g.bottom > innerHeight)) {
     const st = ScrollTrigger.getAll().find(t => t.trigger === door && t.pin);
-    const to = st ? st.start + (st.end - st.start) * .85 : scrollY + g.top - Math.max(0, (innerHeight - g.height) / 2);
+    const to = st ? st.start + (st.end - st.start) * gateRest : scrollY + g.top - Math.max(0, (innerHeight - g.height) / 2);
     lenis.scrollTo(to, { duration: .5, force: true, onComplete: () => openGate(world, true) }); return;
   }
+  dusk.p = 0; paintDusk(); passing = true;
   const leaves = [...door.querySelectorAll('.leaf')];
   const from = leaves.map(l => l.getBoundingClientRect());
   const veil = document.createElement('div');
@@ -1493,7 +1499,7 @@ function openGate(world, again) {
       clones.forEach((c, i) => { const t = targets[i].getBoundingClientRect();
         tl.to(c, { x: t.left - from[i].left, y: t.top - from[i].top, scale: t.width / from[i].width, opacity: getComputedStyle(targets[i]).opacity, transformOrigin: '0 0', duration: 1.1 }, .6); });
       tl.to('.ev-title > *', { autoAlpha: 1, y: 0, duration: .6, ease: 'power3.out', stagger: .08 }, 1.25)
-        .add(() => { veil.remove(); gsap.set([leaves, '#door > *'], { clearProps: 'all' }); }, 1.7);
+        .add(() => { veil.remove(); gsap.set([leaves, '#door > *'], { clearProps: 'all' }); passing = false; gateDrawn = false; }, 1.7);
     }, .6);
 }
 function goTo(world, e, toTop) {
@@ -1539,7 +1545,7 @@ document.querySelectorAll('.switch button').forEach(b => b.addEventListener('key
   if (e.key.startsWith('Arrow')) { e.preventDefault(); const next = body.dataset.world === 'days' ? 'evenings' : 'days'; goTo(next); document.querySelector(`.switch [data-go="${next}"]`).focus(); }
 }));
 
-let saved = 'days'; try { saved = new URLSearchParams(location.search).get('world') || localStorage.getItem('world') || 'days'; } catch (e) {}
+let saved = 'days'; try { saved = new URLSearchParams(location.search).get('world') || (location.hash === '#work' ? 'days' : '') || localStorage.getItem('world') || 'days'; /* back from a Days case always lands in Days */ } catch (e) {}
 applyWorld(saved);
 requestAnimationFrame(() => requestAnimationFrame(() => body.classList.add('ready')));
 
@@ -1575,7 +1581,7 @@ buildMotion();
   const snap = shot => { shot.style.height = ''; const h = shot.offsetHeight; if (h) shot.style.height = Math.round(h / 8) * 8 + 'px'; };
   // when a frame changes height (an image arrives), the scroll effects are measured again, or the arches stop opening before they finish
   let again; const remeasure = () => { clearTimeout(again); again = setTimeout(() => { if (window.ScrollTrigger) ScrollTrigger.refresh(); }, 250); };
-  const ro = new ResizeObserver(es => { es.forEach(e => e.target.querySelectorAll(':scope > .shot').forEach(snap)); remeasure(); });
+  const ro = new ResizeObserver(es => requestAnimationFrame(() => { es.forEach(e => e.target.querySelectorAll(':scope > .shot').forEach(snap)); remeasure(); }));   // next frame, so changing sizes never loops
   document.querySelectorAll('.cards .card').forEach(c => ro.observe(c));
 })();
 </script>

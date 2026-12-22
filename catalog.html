@@ -74,6 +74,10 @@
   .chips li.all{border-color:var(--fg)}
   /* the screenshot next to the list follows the point you open */
   /* the points sit to the left of the screenshot, so you see the example next to what you open */
+  /* on a computer the points open one by one as you scroll past, with the screenshot held in place */
+  .row > .homescroll{grid-column:1 / -1;grid-row:2;height:240vh;pointer-events:none}
+  .narrow-hint{display:none}
+  @media (max-width:767px){.row > .homescroll,.wide-hint{display:none}.narrow-hint{display:inline}}
   .row > .side{grid-column:1 / span 3;grid-row:2;align-self:start;position:sticky;top:96px}
   .row > .shotcol{grid-row:2}
   .shotcol .homeshot{position:sticky;top:96px}
@@ -225,7 +229,7 @@
     <h2 id="h-home" class="k label">(The new home)</h2>
     <div class="v wide">
       <p class="composition-title-heading-lg">Now the catalog opens on a home, and one search covers every library.</p>
-      <p>I designed it and built it. It's in review with the team, and I checked it from 375 to 1920 px wide. Open each point to see it.</p>
+      <p>I designed it and built it. It's in review with the team, and I checked it from 375 to 1920 px wide. <span class="wide-hint">Scroll and each point opens with its screen.</span><span class="narrow-hint">Open each point to see it.</span></p>
     </div>
     <div class="side">
       <div class="dec" id="homedec">
@@ -235,6 +239,7 @@
         <details name="home"><summary>Two bugs fixed on the way</summary><p>Search results in Illustration collections no longer overflow to the right, and library pages no longer scroll sideways.</p></details>
       </div>
     </div>
+    <div class="homescroll" aria-hidden="true"></div>
     <div class="v wide shotcol">
       <div class="board homeshot"><img id="homeshot" src="prototype-img/catalog-home/home.jpg" alt="The new home: welcome, a search across every library, Browse by type and What's new" loading="lazy"></div>
     </div>
@@ -373,6 +378,17 @@
     else if (!list.querySelector('details[open][data-shot]')) swap(home.src, home.alt);
   }));
   ['search','asset','tour'].forEach(k => { const i = new Image(); i.src = 'prototype-img/catalog-home/' + k + '.jpg'; });
+  // computer: scrolling through the section opens the points in order (none first, then 1 to 4); a click still works
+  const space = document.querySelector('.homescroll'), items = [...list.querySelectorAll('details')];
+  const wide = matchMedia('(min-width:768px)'); let last = -1, ticking = false;
+  const step = () => {
+    ticking = false; if (!wide.matches || !space) return;
+    const r = space.getBoundingClientRect(), run = r.height - innerHeight + 96;
+    const p = Math.min(Math.max((96 - r.top) / run, 0), 0.999), i = Math.floor(p * (items.length + 1)) - 1;
+    if (i === last) return; last = i;
+    if (i < 0) items.forEach(d => { d.open = false; }); else items[i].open = true;
+  };
+  addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(step); } }, { passive: true });
 })();
 </script>
 </body>
