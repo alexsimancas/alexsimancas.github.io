@@ -1,0 +1,47 @@
+/* Days cases on a phone: less text at once, smaller body, bigger screenshots.
+   Only below 768 px; on a computer nothing here applies. */
+@media (max-width:767px){
+  /* body 16/24, intro 20/24, headings a step down */
+  main .composition-content-body p,main .composition-content-body li,main .composition-content-body dd,main .composition-content-body dt{font-size:16px;line-height:24px}
+  main .lead{font-size:20px;line-height:24px;margin-top:24px}
+  main .composition-title-heading-lg{font-size:20px;line-height:24px}
+  main h1.composition-title-hero{font-size:40px;line-height:40px}
+  .row{margin-top:64px;row-gap:16px}
+  .row > .v{gap:16px}
+
+  /* the three numbers side by side when they fit, and smaller */
+  dl.facts{grid-template-columns:1fr;row-gap:16px;margin-top:40px}
+  dl.facts div{flex-direction:row;align-items:baseline;gap:16px}
+  dl.facts dd.composition-title-heading-xl{font-size:24px;line-height:32px;min-width:96px}
+  dl.facts dt{font-size:14px;line-height:20px}
+
+  /* long paragraphs fold to four lines, with (Read more) */
+  .fold.shut{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;line-clamp:4;overflow:hidden}
+  .more-btn{justify-self:start;background:none;border:0;padding:8px 0;margin-top:-8px;color:var(--color-decoration-sketch,#D40000);cursor:pointer;font:400 12px/16px var(--font-family-mono);letter-spacing:.04em;text-transform:uppercase}
+  .more-btn:focus-visible{outline:2px solid var(--color-state-focus);outline-offset:4px}
+
+  /* screenshots: the grey board goes edge to edge so the picture gets the whole width */
+  .board.homeshot{margin-inline:calc(var(--spacing-padding-layout-compact,16px) * -1);border-radius:0;padding:8px}
+  .homeshot{position:relative}
+  .homeshot::after{content:"(Tap to enlarge)";display:block;margin-top:8px;font:400 12px/16px var(--font-family-mono);letter-spacing:.04em;text-transform:uppercase;color:var(--color-text-secondary)}
+  .newsgrid .homeshot img{max-width:none;width:100%}
+
+  /* transit app: phones in a row you swipe, each one big enough to read */
+  .board.finals,.board.compare{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:16px;margin-inline:calc(var(--spacing-padding-layout-compact,16px) * -1);border-radius:0;padding:16px;scrollbar-width:none}
+  .board.finals::-webkit-scrollbar,.board.compare::-webkit-scrollbar{display:none}
+  .board.finals .phone{flex:none;width:64vw;height:auto;scroll-snap-align:start;scroll-margin-left:16px}
+  .board.compare .cmp{flex:none;width:64vw;scroll-snap-align:start;scroll-margin-left:16px}
+  .board.compare .wipe{width:100%;height:auto}
+  /* the slider only takes the band around the red knob, so a swipe anywhere else moves the row */
+  .board.compare .wipe input{inset:auto 0;top:calc(50% - 32px);height:64px}
+  .cmp figcaption{max-width:none;font-size:12px;line-height:16px;letter-spacing:.04em}
+  .swipe-hint{font:400 12px/16px var(--font-family-mono);letter-spacing:.04em;text-transform:uppercase;color:var(--color-text-secondary)}
+
+  /* enlarged screenshot: a wide one turns sideways to fill the phone */
+  .shotview{padding:16px}
+  .shotview button{position:absolute;bottom:24px;left:50%;transform:translateX(-50%)}
+}
+@media (max-width:767px) and (orientation:portrait){
+  .shotview img.landscape{max-width:none;max-height:none;width:min(calc(100dvh - 120px),calc((100vw - 32px) * 1.6));height:auto;transform:rotate(90deg);animation:none}
+}
+@media (min-width:768px){.swipe-hint,.more-btn{display:none}}

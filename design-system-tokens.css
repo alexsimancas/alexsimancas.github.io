@@ -1,0 +1,120 @@
+/* Portfolio design system: tokens
+   Source: Figma "Untitled", page "Design system", collection "Tokens".
+   Names follow Figma with slashes turned into dashes (Cabify WebApp style).
+   Desktop is the default. Mobile overrides below 768px.
+   Rule: font sizes are free, line heights always base 8. Spacing base 8. */
+
+:root {
+  /* Colour */
+  --color-background-default: #FFFFFF;
+  --color-background-subdued: #EDEDED;
+  --color-background-inverse: #111111;
+
+  --color-text-primary: #111111;           /* 18.9:1 on white */
+  --color-text-secondary: #6B6B6B;         /* 5.3:1 on white */
+  --color-text-on-action: #FFFFFF;         /* 4.95:1 on red */
+  --color-text-inverse: #FFFFFF;
+  --color-text-inverse-secondary: #999999; /* 6.6:1 on #111 */
+
+  --color-border-default: #111111;
+  --color-border-subtle: #E5E5E5;
+  --color-border-inverse: #333333;
+
+  --color-action-primary: #D40000;
+  --color-action-primary-hover: #111111;
+  --color-state-focus: #D40000;
+
+  --color-decoration-spec: #111111;
+  --color-decoration-sketch: #D40000;
+
+  /* Font families */
+  --font-family-sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-family-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  /* Font size */
+  --font-size-xs: 12px;
+  --font-size-sm: 16px;
+  --font-size-md: 24px;
+  --font-size-lg: 32px;
+  --font-size-xl: 48px;
+  --font-size-2xl: 64px;
+  --font-size-3xl: 88px;
+
+  /* Line height (base 8) */
+  --font-line-height-xs: 16px;
+  --font-line-height-sm: 24px;
+  --font-line-height-sm-long: 32px;
+  --font-line-height-md: 32px;
+  --font-line-height-lg: 32px;
+  --font-line-height-xl: 48px;
+  --font-line-height-2xl: 64px;
+  --font-line-height-3xl: 96px;
+
+  /* Spacing */
+  --spacing-padding-layout-compact: 16px;
+  --spacing-padding-layout-default: 40px;
+  --spacing-padding-layout-spacious: 80px;
+  --spacing-padding-layout-extra-spacious: 160px;
+  --spacing-gap-xs: 8px;
+  --spacing-gap-sm: 16px;
+  --spacing-gap-md: 24px;
+  --spacing-gap-lg: 40px;
+  --spacing-focus-offset: 4px;
+
+  /* Sizing */
+  --sizing-action-md: 48px; /* minimum touch target */
+  --sizing-icon-md: 24px;
+
+  /* Layout grid */
+  --layout-grid-gutter: 24px;
+  --layout-grid-columns: 12;
+
+  /* Radius (no pills) */
+  --radius-xs: 4px; /* piece inside a radius-sm container with 4px padding */
+  --radius-sm: 8px;
+  --radius-md: 16px;
+  --radius-focus: 16px;
+}
+
+@media (max-width: 767px) {
+  :root {
+    --font-size-sm: 18px;
+    --font-size-lg: 24px;
+    --font-size-xl: 32px;
+    --font-size-2xl: 40px;
+    --font-size-3xl: 48px;
+
+    --font-line-height-lg: 24px;
+    --font-line-height-xl: 32px;
+    --font-line-height-2xl: 40px;
+    --font-line-height-3xl: 48px;
+
+    --spacing-padding-layout-default: 16px;
+    --spacing-padding-layout-spacious: 40px;
+    --spacing-padding-layout-extra-spacious: 80px;
+    --spacing-gap-md: 16px;
+    --spacing-gap-lg: 24px;
+
+    --layout-grid-gutter: 16px;
+    --layout-grid-columns: 4;
+  }
+}
+
+/* Text styles (Figma names: composition/..., utility/...) */
+.composition-title-hero        { font: 400 var(--font-size-3xl)/var(--font-line-height-3xl) var(--font-family-sans); letter-spacing: -0.055em; }
+.composition-title-heading-2xl { font: 400 var(--font-size-2xl)/var(--font-line-height-2xl) var(--font-family-sans); letter-spacing: -0.055em; }
+.composition-title-heading-xl  { font: 500 var(--font-size-xl)/var(--font-line-height-xl) var(--font-family-sans); letter-spacing: -0.03em; }
+.composition-title-heading-lg  { font: 500 var(--font-size-lg)/var(--font-line-height-lg) var(--font-family-sans); letter-spacing: -0.02em; }
+.composition-content-lead      { font: 400 var(--font-size-md)/var(--font-line-height-md) var(--font-family-sans); letter-spacing: -0.01em; }
+.composition-content-body      { font: 400 var(--font-size-sm)/var(--font-line-height-sm) var(--font-family-sans); }
+.composition-content-body-long { font: 400 var(--font-size-sm)/var(--font-line-height-sm-long) var(--font-family-sans); }
+.utility-ui-label              { font: 400 var(--font-size-xs)/var(--font-line-height-xs) var(--font-family-mono); letter-spacing: 0.04em; text-transform: uppercase; }
+.utility-ui-spec               { font: 400 var(--font-size-xs)/var(--font-line-height-xs) var(--font-family-mono); }
+.utility-component-button      { font: 500 var(--font-size-sm)/var(--font-line-height-sm) var(--font-family-sans); }
+
+/* Focus: visible everywhere */
+:focus-visible {
+  outline: 2px solid var(--color-state-focus);
+  outline-offset: var(--spacing-focus-offset);
+  border-radius: var(--radius-sm);
+}

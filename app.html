@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A transit pass app, from paper to screen · Alex Simancas</title>
+<link rel="stylesheet" href="design-system-tokens.css">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{overflow-x:clip}
+  body{--bg:var(--color-background-default);--fg:var(--color-text-primary);--fg2:var(--color-text-secondary);--line:var(--color-border-subtle);--red:var(--color-decoration-sketch);
+       background:var(--bg);color:var(--fg);font-family:var(--font-family-sans);-webkit-font-smoothing:antialiased;
+       }
+  a{color:inherit}
+  a:focus-visible{outline:2px solid var(--color-state-focus);outline-offset:4px;border-radius:var(--radius-xs)}
+  .label{font:400 var(--font-size-xs)/var(--font-line-height-xs) var(--font-family-mono);letter-spacing:.04em;text-transform:uppercase;color:var(--fg2)}
+  .red{color:var(--red)}
+  .corner{position:fixed;z-index:50;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:var(--spacing-padding-layout-default);
+    font:400 var(--font-size-xs)/var(--font-line-height-xs) var(--font-family-mono);letter-spacing:.04em;text-transform:uppercase;background:var(--bg)}
+  .corner a{text-decoration:none}
+  .corner a:hover{text-decoration:underline}
+
+  main{padding:calc(var(--spacing-padding-layout-extra-spacious) + 40px) var(--spacing-padding-layout-default) var(--spacing-padding-layout-extra-spacious)}
+  .row{display:grid;grid-template-columns:repeat(12,1fr);gap:var(--layout-grid-gutter);margin-top:var(--spacing-padding-layout-extra-spacious)}
+  .row > .k{grid-column:1 / span 3}
+  .row > .v{grid-column:5 / span 7;display:grid;gap:var(--spacing-gap-md);align-content:start}
+  .row > .wide{grid-column:5 / -1}
+  h1{max-width:14ch;margin-top:var(--spacing-gap-md)}
+  .lead{max-width:880px;margin-top:var(--spacing-padding-layout-default)}
+  p{max-width:680px}
+  dl.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--layout-grid-gutter);margin-top:var(--spacing-padding-layout-spacious);border-top:1px solid var(--fg);padding-top:var(--spacing-gap-md)}
+  dl.facts dt{order:2;color:var(--fg2)}
+  dl.facts div{display:flex;flex-direction:column;gap:8px}
+  dl.facts dd{order:1}
+  dl.who{display:grid;grid-template-columns:120px 1fr;gap:8px 16px}
+  dl.who dt{color:var(--fg2)}
+  blockquote{border-left:2px solid var(--red);padding-left:var(--spacing-gap-md);max-width:680px}
+
+  /* the problem, drawn like a sketch */
+  .flow{width:100%;height:auto;display:block;max-width:880px}
+  .flow text{font:400 14px var(--font-family-mono);fill:var(--fg)}
+  .flow .note{fill:var(--red)}
+  .narrow-only{display:none}
+
+  /* the document itself */
+  .sheet{display:grid;grid-template-columns:1fr 1.4fr;gap:var(--spacing-padding-layout-default);border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--spacing-padding-layout-default);
+    font:400 14px/24px var(--font-family-mono);background:var(--color-background-subdued)}
+  .sheet pre{font:inherit;color:var(--fg2);white-space:pre-wrap}
+  .sheet ol{list-style:none;display:grid;gap:4px}
+  .sheet .req{color:var(--red)}
+
+  table{width:100%;border-collapse:collapse;font-size:16px;line-height:24px;max-width:880px}
+  th,td{text-align:left;padding:12px 16px 12px 0;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font:400 var(--font-size-xs)/var(--font-line-height-xs) var(--font-family-mono);letter-spacing:.04em;text-transform:uppercase;color:var(--fg2)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;list-style:none}
+  .chips li{border:1px solid var(--line);border-radius:var(--radius-sm);padding:4px 12px}
+  .chips li.all{border-color:var(--fg)}
+  /* decisions: only the title shows; the + opens the reason */
+  .dec{display:grid;border-top:1px solid var(--line)}
+  .dec details{border-bottom:1px solid var(--line)}
+  .dec summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:24px 1fr;gap:8px;padding:16px 0;font-weight:500}
+  .dec summary::-webkit-details-marker{display:none}
+  .dec summary::before{content:"+";color:var(--red);font:400 20px/24px var(--font-family-mono);transition:rotate .2s}
+  .dec details[open] summary::before{rotate:45deg}
+  .dec summary:hover{color:var(--red)}
+  .dec summary:focus-visible{outline:2px solid var(--color-state-focus);outline-offset:2px}
+  .dec p{margin:0;padding:0 0 16px 32px;color:var(--fg2)}
+  ul.plain{list-style:none;display:grid;gap:12px}
+  ul.plain b{font-weight:500}
+  ul.plain li::before{content:"+ ";color:var(--red);font-family:var(--font-family-mono)}
+
+  .next{margin-top:var(--spacing-padding-layout-extra-spacious);border-top:1px solid var(--fg);padding-top:var(--spacing-padding-layout-default);display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
+  .next a{text-underline-offset:6px;text-decoration-color:var(--red)}
+
+  @media (max-width:767px){
+    main{padding:120px var(--spacing-padding-layout-compact) var(--spacing-padding-layout-spacious)}
+    .corner{padding:var(--spacing-padding-layout-compact)}
+    .row{margin-top:var(--spacing-padding-layout-spacious)}
+    .row > .k,.row > .v,.row > .wide{grid-column:1 / -1}
+    dl.facts{grid-template-columns:1fr;row-gap:24px}
+    .sheet{grid-template-columns:1fr;padding:16px;font-size:12px;line-height:20px}
+    table{font-size:14px}
+    .wide-only{display:none}.narrow-only{display:block}
+  }
+  .options{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--layout-grid-gutter);max-width:none}
+  .options figure{display:grid;gap:8px}
+  .options svg{width:100%;height:auto;display:block}
+  .options figcaption{font:400 var(--font-size-xs)/var(--font-line-height-xs) var(--font-family-mono);letter-spacing:.04em;text-transform:uppercase;color:var(--fg2)}
+  .options .chosen figcaption{color:var(--red)}
+  .big{width:100%;height:auto;display:block;border-radius:var(--radius-md)}
+  ol.steps{list-style:none;counter-reset:s;display:grid;gap:12px}
+  ol.steps li{counter-increment:s;display:grid;grid-template-columns:40px 1fr}
+  ol.steps li::before{content:counter(s,decimal-leading-zero);font-family:var(--font-family-mono);color:var(--red)}
+  @media (max-width:767px){.options{grid-template-columns:repeat(2,1fr);row-gap:24px}}
+
+  /* motion: things arrive as you reach them; nothing moves if the person asked for less motion */
+  @media (prefers-reduced-motion:no-preference){
+    .js .rv{opacity:0;translate:0 24px;transition:opacity .4s cubic-bezier(.2,.7,.2,1),translate .4s cubic-bezier(.2,.7,.2,1);transition-delay:calc(var(--d,0s) * .3)}
+    .js .rv.in{opacity:1;translate:0 0}
+    .js .draw{stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .4s cubic-bezier(.6,0,.2,1)}
+    .js .in .draw{stroke-dashoffset:0}
+    .js .pop{opacity:0;transition:opacity .4s;transition-delay:var(--d,0s)}
+    .js .in .pop{opacity:1}
+    .js .options .live{transform-box:fill-box;transform-origin:center;scale:var(--sx) var(--sy);transition:scale 1s cubic-bezier(.2,.7,.2,1),stroke .4s;transition-delay:var(--d,0s)}
+    .js .options.in .live{scale:1 1}
+    .js .options .chosen .live{stroke:currentColor}
+    .js .options.in .chosen .live{stroke:#D40000;transition-delay:var(--d,0s),1.4s}
+    .spin{transform-box:fill-box;transform-origin:center;animation:spin 1s linear infinite}
+    @keyframes spin{to{rotate:360deg}}
+  }
+  /* case-motion */
+  /* sketches sit on a sheet of 8 px grid paper, the same grid as the work */
+  .board{background-color:var(--color-background-subdued);border-radius:var(--radius-md);padding:var(--spacing-padding-layout-default);
+    }
+  @media (max-width:767px){.board{padding:16px}}
+
+
+  /* phones stay a modest size: at most 400 px tall on a computer */
+  .flowboard{overflow-x:auto}
+  .flowmap{display:block;width:100%;height:auto;max-height:calc(100vh - 160px);min-width:640px}
+  .finals{display:flex;justify-content:space-between;gap:24px}
+  .finals .phone,.compare .phone,.compare .wf{display:block;width:auto;max-width:none;height:min(400px,calc(100vh - 200px));aspect-ratio:725/1568;font-family:var(--font-family-sans)}
+  /* side by side: the wireframe slides over the final screen; drag it, or use the arrow keys */
+  @property --x{syntax:'<percentage>';inherits:true;initial-value:50%}
+  .compare{display:flex;justify-content:space-between;gap:24px}
+  .cmp{margin:0;display:grid;gap:16px;align-content:start}
+  .wipe{position:relative;height:min(400px,calc(100vh - 200px));aspect-ratio:725/1568;--x:50%}
+  .wipe .phone,.wipe .wf{position:absolute;inset:0;width:100% !important;height:100% !important}
+  .wfl{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--x)) 0 0)}
+  .wipe .line{position:absolute;top:-8px;bottom:-8px;left:var(--x);width:2px;margin-left:-1px;background:#D40000;pointer-events:none}
+  .wipe .line::after{content:'';position:absolute;top:50%;left:50%;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;background:#D40000;box-shadow:0 0 0 4px #fff}
+  .wipe input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize}
+  .wipe:has(input:focus-visible) .line::after{outline:2px solid var(--color-state-focus);outline-offset:4px}
+  @keyframes wipe{0%,12%{--x:92%}44%,56%{--x:8%}88%,100%{--x:92%}}
+  @media (prefers-reduced-motion:no-preference){.cmp:not(.touched) .wipe{animation:wipe 6s cubic-bezier(.6,0,.4,1) infinite;animation-delay:var(--delay)}}
+  .cmp figcaption{font:400 var(--font-size-xs)/var(--font-line-height-xs) var(--font-family-mono);letter-spacing:.04em;text-transform:uppercase;color:var(--fg2);max-width:185px}
+  .finals .phone,.compare .phone{border-radius:13%/6%;box-shadow:0 1px 2px rgba(17,17,17,.12),0 16px 32px -16px rgba(17,17,17,.3)}
+  @media (max-width:767px){
+    .finals .phone{height:auto;width:calc((100% - 32px) / 3)}.finals{gap:16px}
+    .compare{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.wipe{height:auto;width:100%}.cmp figcaption{font-size:11px;line-height:16px;letter-spacing:0}
+  }
+  .steps3 figcaption{font:400 var(--font-size-xs)/var(--font-line-height-xs) var(--font-family-mono);letter-spacing:.04em;text-transform:uppercase;color:var(--fg2);grid-column:1 / -1;text-align:center}
+
+  /* clickable prototype: the whole Figma flow, free to explore */
+  /* same rule as every case: content starts at the board padding on the left */
+  .proto{display:grid;grid-template-columns:auto 1fr;align-items:center;justify-items:start;gap:40px}
+  .proto .pbar{flex-direction:column;align-items:flex-start;gap:16px}
+  @media (max-width:767px){.proto{grid-template-columns:1fr;gap:16px}.proto .pbar{order:-1}}
+  .device{position:relative;width:auto;height:min(560px,calc(100vh - 160px));aspect-ratio:724/1568;border-radius:44px;overflow:hidden;background:#fff;box-shadow:0 0 0 1px var(--line),0 24px 48px -24px rgba(17,17,17,.25)}
+  .device img{position:absolute;inset:0;width:100%;height:100%;display:block;transition:opacity .25s}
+  .device img.out{opacity:0}
+  .hot{position:absolute;border:0;background:none;padding:0;border-radius:12px;cursor:pointer}
+  .hot:hover{background:rgba(212,0,0,.08)}
+  /* tells you the phone is live: a red ring on the first thing to tap, gone after your first tap */
+  .ptry{margin:0;font:500 24px/32px var(--font-family-sans);letter-spacing:0;text-transform:none;color:var(--fg);display:flex;align-items:center;gap:12px}
+  .live{width:12px;height:12px;border-radius:50%;background:#D40000;flex:none}
+  .tap{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:3px solid #D40000;pointer-events:none}
+  @media (prefers-reduced-motion:no-preference){
+    .tap{animation:tap 1.4s ease-out infinite}
+    .live{animation:live 1.4s ease-in-out infinite}
+  }
+  @keyframes tap{0%{scale:.6;opacity:1}100%{scale:1.6;opacity:0}}
+  @keyframes live{50%{opacity:.3}}
+  .tg{position:absolute;border:0;padding:0;border-radius:999px;background:#34c759;cursor:pointer;transition:background .2s}
+  .tg::after{content:'';position:absolute;top:6.5%;right:3.9%;height:87%;aspect-ratio:1;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:right .2s}
+  .tg[aria-checked=false]{background:#c9ccd1}
+  .tg[aria-checked=false]::after{right:calc(96.1% - 87% * 31 / 51)}
+  .tg:focus-visible{outline:2px solid var(--color-state-focus);outline-offset:2px}
+  .hot:focus-visible{outline:2px solid var(--color-state-focus);outline-offset:2px}
+  .pbar{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;font:400 var(--font-size-xs)/var(--font-line-height-xs) var(--font-family-mono);letter-spacing:.04em;text-transform:uppercase;color:var(--fg2)}
+  .pbar button{background:none;border:0;padding:0;font:inherit;letter-spacing:inherit;text-transform:inherit;color:var(--fg);text-decoration:underline;text-underline-offset:6px;text-decoration-color:var(--red)}
+  @media (max-width:767px){.device{width:280px;height:auto;border-radius:38px}}
+  .steps3{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--layout-grid-gutter)}
+  .steps3 figure{display:grid;gap:12px;justify-items:center}
+  .steps3 .n{color:var(--red)}
+  .steps3 .phone{max-width:185px}
+  @media (prefers-reduced-motion:no-preference){
+    .js .slide{opacity:0;translate:16px 0;transition:opacity .35s,translate .35s cubic-bezier(.2,.7,.2,1)}
+    .js .in .slide{opacity:1;translate:0 0}
+  }
+  @media (max-width:767px){
+
+    .steps3{grid-template-columns:1fr 1fr 1fr;gap:8px}.phone{border-radius:16px}.steps3 figcaption{font-size:11px;line-height:16px;letter-spacing:0}
+  }
+  .search{background:#fff;border:1px solid var(--fg);border-radius:var(--radius-sm);height:56px;display:flex;align-items:center;gap:12px;padding:0 16px;font:400 18px var(--font-family-sans)}
+  .search .caret{width:2px;height:24px;background:var(--red);animation:blink 1s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
+  .results{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:16px}
+  .res{background:#fff;border:1px solid var(--line);border-radius:var(--radius-sm);padding:12px;display:grid;gap:8px}
+  .res .ph{aspect-ratio:288/160;border:1px dashed var(--fg2);border-radius:4px}
+  .res b{font-weight:500}
+  .res span{font-size:14px;color:var(--fg2);line-height:20px}
+  .res .tag{font:400 12px var(--font-family-mono);text-transform:uppercase;letter-spacing:.04em;color:var(--red)}
+  @media (max-width:767px){.results{grid-template-columns:1fr}}
+  .corner a{display:inline-block;padding:4px 0;margin:-4px 0}   /* touch area of 24px, same look */
+</style>
+<link rel="stylesheet" href="casos-movil.css?v=1">
+</head>
+<body>
+<nav class="corner" aria-label="Site"><a href="days-evenings.html#work">&larr; (Days)</a><a href="accessibility.html">(Next: Accessibility) &rarr;</a></nav>
+<main>
+  <span class="label">(Solo project · 2025)</span>
+  <h1 class="composition-title-hero">A transit pass app, from paper to screen</h1>
+  <p class="lead composition-title-heading-lg">Check your pass, top it up and pay in three steps. I started every screen on paper and took it to the final design.</p>
+  <dl class="facts composition-content-body">
+    <div><dt>steps to top up your pass</dt><dd class="composition-title-heading-xl">3</dd></div>
+    <div><dt>days of warning before a monthly pass runs out</dt><dd class="composition-title-heading-xl">3</dd></div>
+    <div><dt>trips of warning on a pay-per-trip pass</dt><dd class="composition-title-heading-xl">2</dd></div>
+  </dl>
+  <section class="row composition-content-body" aria-labelledby="h-me">
+    <h2 id="h-me" class="k label">(What I did)</h2>
+    <div class="v">
+      <p>Everything, on my own: sketches, flows, visual design and the final screens. I designed it in Spanish for Madrid, then reworked it: clearer warnings, a pay-per-trip pass, and the price and end date before you pay. It's shown here in English.</p>
+      <dl class="who"><dt>My role</dt><dd>Product designer</dd><dt>Team</dt><dd>Solo project</dd><dt>Year</dt><dd>2025</dd></dl>
+    </div>
+  </section>
+  <section class="row composition-content-body" aria-labelledby="h-problem">
+    <h2 id="h-problem" class="k label">(The problem)</h2>
+    <div class="v">
+      <p class="composition-title-heading-lg">You find out your pass has run out at the ticket barrier.</p>
+    </div>
+  </section>
+  <section class="row composition-content-body" aria-labelledby="h-paper">
+    <h2 id="h-paper" class="k label">(Wireframes)</h2>
+    <div class="v wide">
+      <div class="board flowboard"><svg class="flowmap" viewBox="0 0 1360 880" role="img" aria-label="Wireframes connected: from the pass, Top up leads to adding a card; Profile, then Alert settings, leads to the notification settings" xmlns="http://www.w3.org/2000/svg" style="font-family:var(--font-family-sans)"><svg x="0" y="0" width="360" height="780" viewBox="0 0 360 780"><defs><clipPath id="fl1"><rect x="1" y="1" width="358" height="778" rx="46"/></clipPath></defs><rect x="1" y="1" width="358" height="778" rx="46" fill="#fff" stroke="#111" stroke-width="1.5"/><g clip-path="url(#fl1)" fill="none" stroke="#111" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><text x="36" y="42" fill="#111" stroke="none" font-size="15" font-weight="600">9:41</text><path d="M282 40v-4M287 40v-6M292 40v-8M297 40v-10"/><rect x="306" y="30" width="22" height="11" rx="3"/><rect x="308.5" y="32.5" width="14" height="6" rx="1" fill="#111" stroke="none"/><text x="24" y="84" fill="#595959" stroke="none" font-size="12" font-weight="400" text-anchor="start">Active</text><rect x="24" y="94" width="40" height="24" rx="12" fill="#111"/><circle cx="52" cy="106" r="8" fill="#fff"/><path d="M326 96v20M316 106h20"/><rect x="24" y="140" width="280" height="260" rx="16"/><text x="44" y="178" fill="#111" stroke="none" font-size="13" font-weight="600" text-anchor="start" font-family="var(--font-family-mono)" letter-spacing="0.5">MONTHLY PASS</text><rect x="44" y="190" width="96" height="8" rx="4" fill="#C4C4C4" stroke="none"/><text x="44" y="250" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="start">Days left</text><text x="40" y="318" fill="#111" stroke="none" font-size="72" font-weight="700" text-anchor="start">12</text><rect x="44" y="336" width="240" height="44" rx="8" stroke-width="2"/><text x="164" y="363" fill="#111" stroke="none" font-size="14" font-weight="700" text-anchor="middle" font-family="var(--font-family-mono)" letter-spacing="1">TOP UP</text><rect x="320" y="140" width="80" height="260" rx="16"/><circle cx="164" cy="432" r="4" fill="#111"/><circle cx="180" cy="432" r="4"/><circle cx="196" cy="432" r="4"/><path d="M0 680H360"/><path d="M60 716l12-10 12 10v14h-24z"/><path d="M166 708l9 3 10-3 9 3v18l-9-3-10 3-9-3zM175 711v18M185 708v18"/><circle cx="288" cy="710" r="6"/><path d="M276 730c0-8 5-12 12-12s12 4 12 12"/><text x="72" y="750" fill="#111" stroke="none" font-size="11" font-weight="400" text-anchor="middle">Home</text><text x="180" y="750" fill="#111" stroke="none" font-size="11" font-weight="700" text-anchor="middle">Travel</text><text x="288" y="750" fill="#111" stroke="none" font-size="11" font-weight="400" text-anchor="middle">Profile</text><path d="M160 756h40" stroke-width="2"/><rect x="130" y="760" width="100" height="5" rx="2.5" fill="#111" stroke="none"/></g></svg><svg x="500" y="0" width="360" height="780" viewBox="0 0 360 780"><defs><clipPath id="fl3"><rect x="1" y="1" width="358" height="778" rx="46"/></clipPath></defs><rect x="1" y="1" width="358" height="778" rx="46" fill="#fff" stroke="#111" stroke-width="1.5"/><g clip-path="url(#fl3)" fill="none" stroke="#111" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><text x="36" y="42" fill="#111" stroke="none" font-size="15" font-weight="600">9:41</text><path d="M282 40v-4M287 40v-6M292 40v-8M297 40v-10"/><rect x="306" y="30" width="22" height="11" rx="3"/><rect x="308.5" y="32.5" width="14" height="6" rx="1" fill="#111" stroke="none"/><path d="M40 84H24M24 84l8-8M24 84l8 8"/><text x="180" y="90" fill="#111" stroke="none" font-size="18" font-weight="600" text-anchor="middle">Add a card</text><text x="24" y="150" fill="#111" stroke="none" font-size="15" font-weight="600" text-anchor="start">Card details</text><rect x="24" y="166" width="312" height="138" rx="10"/><path d="M24 212H336M24 258H336M180 258V304"/><text x="40" y="194" fill="#8A8A8A" stroke="none" font-size="14" font-weight="400" text-anchor="start">Name</text><text x="40" y="240" fill="#8A8A8A" stroke="none" font-size="14" font-weight="400" text-anchor="start">Card number</text><text x="40" y="286" fill="#8A8A8A" stroke="none" font-size="14" font-weight="400" text-anchor="start">MM/YY</text><text x="196" y="286" fill="#8A8A8A" stroke="none" font-size="14" font-weight="400" text-anchor="start">CVV</text><rect x="24" y="320" width="312" height="44" rx="8"/><text x="180" y="347" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">Scan card</text><rect x="24.0" y="456" width="25.8" height="38" rx="5"/><text x="36.9" y="481" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">1</text><rect x="55.8" y="456" width="25.8" height="38" rx="5"/><text x="68.7" y="481" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">2</text><rect x="87.6" y="456" width="25.8" height="38" rx="5"/><text x="100.5" y="481" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">3</text><rect x="119.4" y="456" width="25.8" height="38" rx="5"/><text x="132.3" y="481" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">4</text><rect x="151.2" y="456" width="25.8" height="38" rx="5"/><text x="164.1" y="481" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">5</text><rect x="183.0" y="456" width="25.8" height="38" rx="5"/><text x="195.9" y="481" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">6</text><rect x="214.8" y="456" width="25.8" height="38" rx="5"/><text x="227.70000000000002" y="481" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">7</text><rect x="246.6" y="456" width="25.8" height="38" rx="5"/><text x="259.5" y="481" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">8</text><rect x="278.4" y="456" width="25.8" height="38" rx="5"/><text x="291.29999999999995" y="481" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">9</text><rect x="310.2" y="456" width="25.8" height="38" rx="5"/><text x="323.09999999999997" y="481" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">0</text><rect x="24.0" y="502" width="25.8" height="38" rx="5"/><text x="36.9" y="527" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">q</text><rect x="55.8" y="502" width="25.8" height="38" rx="5"/><text x="68.7" y="527" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">w</text><rect x="87.6" y="502" width="25.8" height="38" rx="5"/><text x="100.5" y="527" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">e</text><rect x="119.4" y="502" width="25.8" height="38" rx="5"/><text x="132.3" y="527" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">r</text><rect x="151.2" y="502" width="25.8" height="38" rx="5"/><text x="164.1" y="527" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">t</text><rect x="183.0" y="502" width="25.8" height="38" rx="5"/><text x="195.9" y="527" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">y</text><rect x="214.8" y="502" width="25.8" height="38" rx="5"/><text x="227.70000000000002" y="527" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">u</text><rect x="246.6" y="502" width="25.8" height="38" rx="5"/><text x="259.5" y="527" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">i</text><rect x="278.4" y="502" width="25.8" height="38" rx="5"/><text x="291.29999999999995" y="527" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">o</text><rect x="310.2" y="502" width="25.8" height="38" rx="5"/><text x="323.09999999999997" y="527" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">p</text><rect x="39.9" y="548" width="25.8" height="38" rx="5"/><text x="52.8" y="573" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">a</text><rect x="71.7" y="548" width="25.8" height="38" rx="5"/><text x="84.60000000000001" y="573" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">s</text><rect x="103.5" y="548" width="25.8" height="38" rx="5"/><text x="116.4" y="573" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">d</text><rect x="135.3" y="548" width="25.8" height="38" rx="5"/><text x="148.20000000000002" y="573" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">f</text><rect x="167.1" y="548" width="25.8" height="38" rx="5"/><text x="180.0" y="573" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">g</text><rect x="198.9" y="548" width="25.8" height="38" rx="5"/><text x="211.8" y="573" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">h</text><rect x="230.7" y="548" width="25.8" height="38" rx="5"/><text x="243.60000000000002" y="573" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">j</text><rect x="262.5" y="548" width="25.8" height="38" rx="5"/><text x="275.4" y="573" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">k</text><rect x="294.3" y="548" width="25.8" height="38" rx="5"/><text x="307.2" y="573" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">l</text><rect x="24" y="594" width="38" height="38" rx="5"/><path d="M43 603l-9 10h5v9h8v-9h5z"/><rect x="74.0" y="594" width="25.1" height="38" rx="5"/><text x="86.57142857142857" y="619" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">z</text><rect x="105.1" y="594" width="25.1" height="38" rx="5"/><text x="117.71428571428571" y="619" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">x</text><rect x="136.3" y="594" width="25.1" height="38" rx="5"/><text x="148.85714285714286" y="619" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">c</text><rect x="167.4" y="594" width="25.1" height="38" rx="5"/><text x="180.00000000000003" y="619" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">v</text><rect x="198.6" y="594" width="25.1" height="38" rx="5"/><text x="211.14285714285714" y="619" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">b</text><rect x="229.7" y="594" width="25.1" height="38" rx="5"/><text x="242.2857142857143" y="619" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">n</text><rect x="260.9" y="594" width="25.1" height="38" rx="5"/><text x="273.42857142857144" y="619" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">m</text><rect x="298" y="594" width="38" height="38" rx="5"/><path d="M309 613l6-6h14v12h-14zM319 610l6 6M325 610l-6 6"/><rect x="24" y="640" width="56" height="38" rx="5"/><text x="52" y="665" fill="#111" stroke="none" font-size="13" font-weight="400" text-anchor="middle">123</text><rect x="88" y="640" width="168" height="38" rx="5"/><text x="172" y="665" fill="#111" stroke="none" font-size="13" font-weight="400" text-anchor="middle">space</text><rect x="264" y="640" width="72" height="38" rx="5" fill="#111"/><text x="300" y="665" fill="#fff" stroke="none" font-size="13" font-weight="700" text-anchor="middle">Go</text><circle cx="44" cy="716" r="11"/><path d="M33 716H55M44 705c-6 6-6 16 0 22M44 705c6 6 6 16 0 22"/><rect x="312" y="704" width="10" height="16" rx="5"/><path d="M308 716c0 5 4 9 9 9s9-4 9-9M317 725v5"/><rect x="130" y="760" width="100" height="5" rx="2.5" fill="#111" stroke="none"/></g></svg><svg x="1000" y="0" width="360" height="780" viewBox="0 0 360 780"><defs><clipPath id="fl2"><rect x="1" y="1" width="358" height="778" rx="46"/></clipPath></defs><rect x="1" y="1" width="358" height="778" rx="46" fill="#fff" stroke="#111" stroke-width="1.5"/><g clip-path="url(#fl2)" fill="none" stroke="#111" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><text x="36" y="42" fill="#111" stroke="none" font-size="15" font-weight="600">9:41</text><path d="M282 40v-4M287 40v-6M292 40v-8M297 40v-10"/><rect x="306" y="30" width="22" height="11" rx="3"/><rect x="308.5" y="32.5" width="14" height="6" rx="1" fill="#111" stroke="none"/><path d="M40 84H24M24 84l8-8M24 84l8 8"/><text x="52" y="90" fill="#111" stroke="none" font-size="18" font-weight="600" text-anchor="start">Notifications</text><text x="24" y="146" fill="#111" stroke="none" font-size="16" font-weight="600" text-anchor="start">Notification type</text><rect x="24" y="160" width="250" height="8" rx="4" fill="#C4C4C4" stroke="none"/><rect x="24" y="176" width="180" height="8" rx="4" fill="#C4C4C4" stroke="none"/><rect x="24" y="198" width="312" height="156" rx="12"/><path d="M24 250H336M24 302H336"/><text x="44" y="229" fill="#111" stroke="none" font-size="15" font-weight="400" text-anchor="start">Notification</text><rect x="276" y="212" width="40" height="24" rx="12" fill="#111"/><circle cx="304" cy="224" r="8" fill="#fff"/><text x="44" y="281" fill="#111" stroke="none" font-size="15" font-weight="400" text-anchor="start">Notification</text><rect x="276" y="264" width="40" height="24" rx="12" fill="#111"/><circle cx="304" cy="276" r="8" fill="#fff"/><text x="44" y="333" fill="#111" stroke="none" font-size="15" font-weight="400" text-anchor="start">Notification</text><rect x="276" y="316" width="40" height="24" rx="12"/><circle cx="288" cy="328" r="8" fill="none"/><text x="24" y="412" fill="#111" stroke="none" font-size="16" font-weight="600" text-anchor="start">Notification type</text><rect x="24" y="426" width="250" height="8" rx="4" fill="#C4C4C4" stroke="none"/><rect x="24" y="442" width="180" height="8" rx="4" fill="#C4C4C4" stroke="none"/><rect x="24" y="464" width="312" height="156" rx="12"/><path d="M24 516H336M24 568H336"/><text x="44" y="495" fill="#111" stroke="none" font-size="15" font-weight="400" text-anchor="start">Notification</text><rect x="276" y="478" width="40" height="24" rx="12" fill="#111"/><circle cx="304" cy="490" r="8" fill="#fff"/><text x="44" y="547" fill="#111" stroke="none" font-size="15" font-weight="400" text-anchor="start">Notification</text><rect x="276" y="530" width="40" height="24" rx="12" fill="#111"/><circle cx="304" cy="542" r="8" fill="#fff"/><text x="44" y="599" fill="#111" stroke="none" font-size="15" font-weight="400" text-anchor="start">Notification</text><rect x="276" y="582" width="40" height="24" rx="12"/><circle cx="288" cy="594" r="8" fill="none"/><rect x="130" y="760" width="100" height="5" rx="2.5" fill="#111" stroke="none"/></g></svg><g fill="none" stroke="#D40000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="284" cy="358" r="7" fill="#D40000"/><path d="M284 358H488M476 346l12 12-12 12"/><circle cx="288" cy="718" r="7" fill="#D40000"/><path d="M288 718H330V840H1180V794M1168 806l12-12 12 12"/></g><text x="420" y="340" fill="#D40000" font-size="20" font-family="var(--font-family-mono)" letter-spacing="1" text-anchor="middle">TOP UP</text><text x="734" y="872" fill="#D40000" font-size="20" font-family="var(--font-family-mono)" letter-spacing="1" text-anchor="middle">PROFILE › ALERT SETTINGS</text></svg></div>
+      <p>I drew every screen on paper first. Here they are clean, joined the way you move through them.</p>
+    </div>
+  </section>
+  <section class="row composition-content-body" aria-labelledby="h-final">
+    <h2 id="h-final" class="k label">(Final screens)</h2>
+    <div class="v wide">
+      <div class="board finals"><img class="phone" src="prototype-img/abono/flow/home3.jpg" alt="Final pass screen: monthly pass, 3 days left in amber, top up button and top up history" loading="lazy"><img class="phone" src="prototype-img/abono/flow/man2.jpg" alt="Final add card form with the keyboard open" loading="lazy"><img class="phone" src="prototype-img/abono/flow/ajustes.jpg" alt="Final alert settings: pass alerts when 3 days or 2 trips are left, and line alerts" loading="lazy"></div>
+    </div>
+  </section>
+  <section class="row composition-content-body" aria-labelledby="h-compare">
+    <h2 id="h-compare" class="k label">(Wireframe to screen)</h2>
+    <div class="v wide">
+      <div class="board compare">
+        <figure class="cmp" style="--delay:0.0s"><div class="wipe"><img class="phone" src="prototype-img/abono/flow/home3.jpg" alt="Final pass screen: monthly pass, 3 days left in amber, top up button and top up history" loading="lazy"><div class="wfl"><svg class="wf" viewBox="0 0 360 780" role="img" aria-label="Wireframe of the pass screen: monthly pass, 12 days left and a top up button" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="cp1"><rect x="1" y="1" width="358" height="778" rx="46"/></clipPath></defs><rect x="1" y="1" width="358" height="778" rx="46" fill="#fff" stroke="#111" stroke-width="1.5"/><g clip-path="url(#cp1)" fill="none" stroke="#111" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><text x="36" y="42" fill="#111" stroke="none" font-size="15" font-weight="600">9:41</text><path d="M282 40v-4M287 40v-6M292 40v-8M297 40v-10"/><rect x="306" y="30" width="22" height="11" rx="3"/><rect x="308.5" y="32.5" width="14" height="6" rx="1" fill="#111" stroke="none"/><text x="24" y="84" fill="#595959" stroke="none" font-size="12" font-weight="400" text-anchor="start">Active</text><rect x="24" y="94" width="40" height="24" rx="12" fill="#111"/><circle cx="52" cy="106" r="8" fill="#fff"/><path d="M326 96v20M316 106h20"/><rect x="24" y="140" width="280" height="260" rx="16"/><text x="44" y="178" fill="#111" stroke="none" font-size="13" font-weight="600" text-anchor="start" font-family="var(--font-family-mono)" letter-spacing="0.5">MONTHLY PASS</text><rect x="44" y="190" width="96" height="8" rx="4" fill="#C4C4C4" stroke="none"/><text x="44" y="250" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="start">Days left</text><text x="40" y="318" fill="#111" stroke="none" font-size="72" font-weight="700" text-anchor="start">12</text><rect x="44" y="336" width="240" height="44" rx="8" stroke-width="2"/><text x="164" y="363" fill="#111" stroke="none" font-size="14" font-weight="700" text-anchor="middle" font-family="var(--font-family-mono)" letter-spacing="1">TOP UP</text><rect x="320" y="140" width="80" height="260" rx="16"/><circle cx="164" cy="432" r="4" fill="#111"/><circle cx="180" cy="432" r="4"/><circle cx="196" cy="432" r="4"/><path d="M0 680H360"/><path d="M60 716l12-10 12 10v14h-24z"/><path d="M166 708l9 3 10-3 9 3v18l-9-3-10 3-9-3zM175 711v18M185 708v18"/><circle cx="288" cy="710" r="6"/><path d="M276 730c0-8 5-12 12-12s12 4 12 12"/><text x="72" y="750" fill="#111" stroke="none" font-size="11" font-weight="400" text-anchor="middle">Home</text><text x="180" y="750" fill="#111" stroke="none" font-size="11" font-weight="700" text-anchor="middle">Travel</text><text x="288" y="750" fill="#111" stroke="none" font-size="11" font-weight="400" text-anchor="middle">Profile</text><path d="M160 756h40" stroke-width="2"/><rect x="130" y="760" width="100" height="5" rx="2.5" fill="#111" stroke="none"/></g></svg></div><span class="line" aria-hidden="true"></span><input type="range" min="0" max="100" value="50" aria-label="Wireframe or final screen: The pass: days left is the biggest thing on screen"></div><figcaption>The pass: days left is the biggest thing on screen</figcaption></figure>
+        <figure class="cmp" style="--delay:-1.2s"><div class="wipe"><img class="phone" src="prototype-img/abono/flow/man2.jpg" alt="Final add card form with the keyboard open" loading="lazy"><div class="wfl"><svg class="wf" viewBox="0 0 360 780" role="img" aria-label="Wireframe of the add card form with the keyboard open" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="cp3"><rect x="1" y="1" width="358" height="778" rx="46"/></clipPath></defs><rect x="1" y="1" width="358" height="778" rx="46" fill="#fff" stroke="#111" stroke-width="1.5"/><g clip-path="url(#cp3)" fill="none" stroke="#111" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><text x="36" y="42" fill="#111" stroke="none" font-size="15" font-weight="600">9:41</text><path d="M282 40v-4M287 40v-6M292 40v-8M297 40v-10"/><rect x="306" y="30" width="22" height="11" rx="3"/><rect x="308.5" y="32.5" width="14" height="6" rx="1" fill="#111" stroke="none"/><path d="M40 84H24M24 84l8-8M24 84l8 8"/><text x="180" y="90" fill="#111" stroke="none" font-size="18" font-weight="600" text-anchor="middle">Add a card</text><text x="24" y="150" fill="#111" stroke="none" font-size="15" font-weight="600" text-anchor="start">Card details</text><rect x="24" y="166" width="312" height="138" rx="10"/><path d="M24 212H336M24 258H336M180 258V304"/><text x="40" y="194" fill="#8A8A8A" stroke="none" font-size="14" font-weight="400" text-anchor="start">Name</text><text x="40" y="240" fill="#8A8A8A" stroke="none" font-size="14" font-weight="400" text-anchor="start">Card number</text><text x="40" y="286" fill="#8A8A8A" stroke="none" font-size="14" font-weight="400" text-anchor="start">MM/YY</text><text x="196" y="286" fill="#8A8A8A" stroke="none" font-size="14" font-weight="400" text-anchor="start">CVV</text><rect x="24" y="320" width="312" height="44" rx="8"/><text x="180" y="347" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">Scan card</text><rect x="24.0" y="456" width="25.8" height="38" rx="5"/><text x="36.9" y="481" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">1</text><rect x="55.8" y="456" width="25.8" height="38" rx="5"/><text x="68.7" y="481" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">2</text><rect x="87.6" y="456" width="25.8" height="38" rx="5"/><text x="100.5" y="481" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">3</text><rect x="119.4" y="456" width="25.8" height="38" rx="5"/><text x="132.3" y="481" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">4</text><rect x="151.2" y="456" width="25.8" height="38" rx="5"/><text x="164.1" y="481" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">5</text><rect x="183.0" y="456" width="25.8" height="38" rx="5"/><text x="195.9" y="481" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">6</text><rect x="214.8" y="456" width="25.8" height="38" rx="5"/><text x="227.70000000000002" y="481" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">7</text><rect x="246.6" y="456" width="25.8" height="38" rx="5"/><text x="259.5" y="481" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">8</text><rect x="278.4" y="456" width="25.8" height="38" rx="5"/><text x="291.29999999999995" y="481" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">9</text><rect x="310.2" y="456" width="25.8" height="38" rx="5"/><text x="323.09999999999997" y="481" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">0</text><rect x="24.0" y="502" width="25.8" height="38" rx="5"/><text x="36.9" y="527" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">q</text><rect x="55.8" y="502" width="25.8" height="38" rx="5"/><text x="68.7" y="527" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">w</text><rect x="87.6" y="502" width="25.8" height="38" rx="5"/><text x="100.5" y="527" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">e</text><rect x="119.4" y="502" width="25.8" height="38" rx="5"/><text x="132.3" y="527" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">r</text><rect x="151.2" y="502" width="25.8" height="38" rx="5"/><text x="164.1" y="527" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">t</text><rect x="183.0" y="502" width="25.8" height="38" rx="5"/><text x="195.9" y="527" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">y</text><rect x="214.8" y="502" width="25.8" height="38" rx="5"/><text x="227.70000000000002" y="527" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">u</text><rect x="246.6" y="502" width="25.8" height="38" rx="5"/><text x="259.5" y="527" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">i</text><rect x="278.4" y="502" width="25.8" height="38" rx="5"/><text x="291.29999999999995" y="527" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">o</text><rect x="310.2" y="502" width="25.8" height="38" rx="5"/><text x="323.09999999999997" y="527" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">p</text><rect x="39.9" y="548" width="25.8" height="38" rx="5"/><text x="52.8" y="573" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">a</text><rect x="71.7" y="548" width="25.8" height="38" rx="5"/><text x="84.60000000000001" y="573" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">s</text><rect x="103.5" y="548" width="25.8" height="38" rx="5"/><text x="116.4" y="573" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">d</text><rect x="135.3" y="548" width="25.8" height="38" rx="5"/><text x="148.20000000000002" y="573" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">f</text><rect x="167.1" y="548" width="25.8" height="38" rx="5"/><text x="180.0" y="573" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">g</text><rect x="198.9" y="548" width="25.8" height="38" rx="5"/><text x="211.8" y="573" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">h</text><rect x="230.7" y="548" width="25.8" height="38" rx="5"/><text x="243.60000000000002" y="573" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">j</text><rect x="262.5" y="548" width="25.8" height="38" rx="5"/><text x="275.4" y="573" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">k</text><rect x="294.3" y="548" width="25.8" height="38" rx="5"/><text x="307.2" y="573" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">l</text><rect x="24" y="594" width="38" height="38" rx="5"/><path d="M43 603l-9 10h5v9h8v-9h5z"/><rect x="74.0" y="594" width="25.1" height="38" rx="5"/><text x="86.57142857142857" y="619" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">z</text><rect x="105.1" y="594" width="25.1" height="38" rx="5"/><text x="117.71428571428571" y="619" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">x</text><rect x="136.3" y="594" width="25.1" height="38" rx="5"/><text x="148.85714285714286" y="619" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">c</text><rect x="167.4" y="594" width="25.1" height="38" rx="5"/><text x="180.00000000000003" y="619" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">v</text><rect x="198.6" y="594" width="25.1" height="38" rx="5"/><text x="211.14285714285714" y="619" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">b</text><rect x="229.7" y="594" width="25.1" height="38" rx="5"/><text x="242.2857142857143" y="619" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">n</text><rect x="260.9" y="594" width="25.1" height="38" rx="5"/><text x="273.42857142857144" y="619" fill="#111" stroke="none" font-size="14" font-weight="400" text-anchor="middle">m</text><rect x="298" y="594" width="38" height="38" rx="5"/><path d="M309 613l6-6h14v12h-14zM319 610l6 6M325 610l-6 6"/><rect x="24" y="640" width="56" height="38" rx="5"/><text x="52" y="665" fill="#111" stroke="none" font-size="13" font-weight="400" text-anchor="middle">123</text><rect x="88" y="640" width="168" height="38" rx="5"/><text x="172" y="665" fill="#111" stroke="none" font-size="13" font-weight="400" text-anchor="middle">space</text><rect x="264" y="640" width="72" height="38" rx="5" fill="#111"/><text x="300" y="665" fill="#fff" stroke="none" font-size="13" font-weight="700" text-anchor="middle">Go</text><circle cx="44" cy="716" r="11"/><path d="M33 716H55M44 705c-6 6-6 16 0 22M44 705c6 6 6 16 0 22"/><rect x="312" y="704" width="10" height="16" rx="5"/><path d="M308 716c0 5 4 9 9 9s9-4 9-9M317 725v5"/><rect x="130" y="760" width="100" height="5" rx="2.5" fill="#111" stroke="none"/></g></svg></div><span class="line" aria-hidden="true"></span><input type="range" min="0" max="100" value="50" aria-label="Wireframe or final screen: Adding a card: one short form"></div><figcaption>Adding a card: one short form</figcaption></figure>
+        <figure class="cmp" style="--delay:-2.4s"><div class="wipe"><img class="phone" src="prototype-img/abono/flow/ajustes.jpg" alt="Final alert settings: pass alerts when 3 days or 2 trips are left, and line alerts" loading="lazy"><div class="wfl"><svg class="wf" viewBox="0 0 360 780" role="img" aria-label="Wireframe of notification settings: two groups of three switches" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="cp2"><rect x="1" y="1" width="358" height="778" rx="46"/></clipPath></defs><rect x="1" y="1" width="358" height="778" rx="46" fill="#fff" stroke="#111" stroke-width="1.5"/><g clip-path="url(#cp2)" fill="none" stroke="#111" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><text x="36" y="42" fill="#111" stroke="none" font-size="15" font-weight="600">9:41</text><path d="M282 40v-4M287 40v-6M292 40v-8M297 40v-10"/><rect x="306" y="30" width="22" height="11" rx="3"/><rect x="308.5" y="32.5" width="14" height="6" rx="1" fill="#111" stroke="none"/><path d="M40 84H24M24 84l8-8M24 84l8 8"/><text x="52" y="90" fill="#111" stroke="none" font-size="18" font-weight="600" text-anchor="start">Notifications</text><text x="24" y="146" fill="#111" stroke="none" font-size="16" font-weight="600" text-anchor="start">Notification type</text><rect x="24" y="160" width="250" height="8" rx="4" fill="#C4C4C4" stroke="none"/><rect x="24" y="176" width="180" height="8" rx="4" fill="#C4C4C4" stroke="none"/><rect x="24" y="198" width="312" height="156" rx="12"/><path d="M24 250H336M24 302H336"/><text x="44" y="229" fill="#111" stroke="none" font-size="15" font-weight="400" text-anchor="start">Notification</text><rect x="276" y="212" width="40" height="24" rx="12" fill="#111"/><circle cx="304" cy="224" r="8" fill="#fff"/><text x="44" y="281" fill="#111" stroke="none" font-size="15" font-weight="400" text-anchor="start">Notification</text><rect x="276" y="264" width="40" height="24" rx="12" fill="#111"/><circle cx="304" cy="276" r="8" fill="#fff"/><text x="44" y="333" fill="#111" stroke="none" font-size="15" font-weight="400" text-anchor="start">Notification</text><rect x="276" y="316" width="40" height="24" rx="12"/><circle cx="288" cy="328" r="8" fill="none"/><text x="24" y="412" fill="#111" stroke="none" font-size="16" font-weight="600" text-anchor="start">Notification type</text><rect x="24" y="426" width="250" height="8" rx="4" fill="#C4C4C4" stroke="none"/><rect x="24" y="442" width="180" height="8" rx="4" fill="#C4C4C4" stroke="none"/><rect x="24" y="464" width="312" height="156" rx="12"/><path d="M24 516H336M24 568H336"/><text x="44" y="495" fill="#111" stroke="none" font-size="15" font-weight="400" text-anchor="start">Notification</text><rect x="276" y="478" width="40" height="24" rx="12" fill="#111"/><circle cx="304" cy="490" r="8" fill="#fff"/><text x="44" y="547" fill="#111" stroke="none" font-size="15" font-weight="400" text-anchor="start">Notification</text><rect x="276" y="530" width="40" height="24" rx="12" fill="#111"/><circle cx="304" cy="542" r="8" fill="#fff"/><text x="44" y="599" fill="#111" stroke="none" font-size="15" font-weight="400" text-anchor="start">Notification</text><rect x="276" y="582" width="40" height="24" rx="12"/><circle cx="288" cy="594" r="8" fill="none"/><rect x="130" y="760" width="100" height="5" rx="2.5" fill="#111" stroke="none"/></g></svg></div><span class="line" aria-hidden="true"></span><input type="range" min="0" max="100" value="50" aria-label="Wireframe or final screen: Alerts: you choose what to hear about"></div><figcaption>Alerts: you choose what to hear about</figcaption></figure>
+      </div>
+    </div>
+  </section>
+  <section class="row composition-content-body" aria-labelledby="h-topup">
+    <h2 id="h-topup" class="k label">(Try the app)</h2>
+    <div class="v wide">
+      <div class="proto board">
+        <div class="device" id="device" role="group" aria-label="Clickable prototype of the transit pass app"></div>
+        <div class="pbar"><p class="ptry"><span class="live" aria-hidden="true"></span>It works. Tap the screen.</p><span>This is the whole flow from Figma. The red ring shows where to tap first.</span><button id="restart">Start again</button><button id="alert">Jump to the 3-day alert</button></div>
+      </div>
+      <p>Add your pass, add a card, top up, read your alerts. The top up button sits on the pass itself, so the most common task starts where you already are. Payment opens as a sheet over the pass, so you never lose your place. Use "Jump to the 3-day alert" to see the warning that starts it all.</p>
+    </div>
+  </section>
+  <section class="row composition-content-body" aria-labelledby="h-decisions">
+    <h2 id="h-decisions" class="k label">(Decisions)</h2>
+    <div class="v">
+      <div class="dec">
+        <details><summary>Days or trips left is the biggest thing on the home</summary><p>It's the one thing you open the app to check.</p></details>
+        <details><summary>The block changes colour as it runs low</summary><p>Amber at 3 days, red at 0. The number says it too, so colour never carries the meaning alone.</p></details>
+        <details><summary>An alert 3 days or 2 trips before it runs out</summary><p>Tapping it opens payment, so the warning arrives where you can act on it, not at the barrier.</p></details>
+        <details><summary>No on/off switch on the home</summary><p>A switch suggests you can turn your pass off by accident, and days left already tells you it works.</p></details>
+        <details><summary>The payment sheet says what you're paying</summary><p>"Monthly pass · 30 days · 24 €". You choose how to pay knowing what and how much.</p></details>
+        <details><summary>One name per task</summary><p>"Add a card" on every step of the form. Changing names halfway makes people wonder if they're somewhere else.</p></details>
+        <details><summary>The summary reads in order</summary><p>What, how long, how you pay. The button repeats the amount, "Pay 24 €", so nothing is charged by surprise.</p></details>
+        <details><summary>The confirmation sits at the bottom</summary><p>It appears next to the button you just tapped, so it never covers your pass.</p></details>
+      </div>
+    </div>
+  </section>
+  <section class="row composition-content-body" aria-labelledby="h-next">
+    <h2 id="h-next" class="k label">(What I'd do next)</h2>
+    <div class="v">
+      <p>Test the top up flow with people who commute every day, and time it against the current way of topping up.</p>
+    </div>
+  </section>
+  <div class="next composition-content-body">
+    <a href="days-evenings.html#work">&larr; Back to Days</a>
+    <a href="accessibility.html">Next: Accessibility docs for every component &rarr;</a>
+  </div>
+</main>
+<script>
+(() => {
+  document.documentElement.classList.add('js');
+  // hero bits in order, then each section as it comes into view
+  [...document.querySelectorAll('main > .label, main > h1, main > .lead, main > .facts')].forEach((el, i) => { el.classList.add('rv'); el.style.setProperty('--d', (i * 0.08) + 's'); });
+  document.querySelectorAll('main > .row, main > .next').forEach(el => el.classList.add('rv'));
+  document.querySelectorAll('.draw').forEach(p => p.setAttribute('pathLength', '1'));
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0, rootMargin: '0px 0px -10% 0px' });
+  document.querySelectorAll('.rv, .options, .flow').forEach(el => io.observe(el));
+  // clickable prototype: screens and links copied from the Figma prototype
+  const S = 'prototype-img/abono/flow/';
+  const TAB_AB = [0.5,88.9,25,6.9], TAB_AV = [50.5,88.9,25,6.9];
+  const TAB_RT = [25.5,88.9,25,6.9], TAB_PR = [75.5,88.9,24,6.9];
+  const F = {
+    on1:{alt:'Onboarding 1: manage your pass from your phone',l:[[[4.3,81.8,91.5,6.9],'on2','Next'],[[4.3,88.7,91.5,6.9],'blank','Skip']]},
+    on2:{alt:'Onboarding 2: up to date, in real time',l:[[[4.3,81.8,91.5,6.9],'on3','Next'],[[4.3,88.7,91.5,6.9],'blank','Skip']]},
+    on3:{alt:'Onboarding 3: we warn you before your pass runs out',l:[[[4.3,81.8,91.5,6.9],'blank','Get started']]},
+    blank:{alt:'Empty home: add your transport pass',l:[[[34.4,36,31,11.9],'reg1','Add a pass'],[[82,6,14,5],'avisos','Alerts'],[TAB_RT,'routes','Routes'],[TAB_AV,'avisos','Alerts'],[TAB_PR,'profile','Profile']]},
+    terms:{alt:'Terms and conditions',l:[[[4.3,80.4,91.5,6.9],'back','Accept'],[[4.3,88.7,91.5,6.9],'back','Decline']]},
+    reg1:{alt:'Scan your pass: hold it against the top of the phone',auto:['reg2',1600],l:[[[8.5,88.7,82.9,6.9],'back','Cancel']]},
+    reg2:{alt:'Adding your pass',auto:['regok',1200]},
+    regok:{alt:'Your pass is added. Add a card now and your next top up takes one tap.',l:[[[12.3,49.3,75.5,6.9],'card','Add a payment method'],[[39.6,56.6,20.8,3.6],'home0','Later']]},
+    home0:{alt:'Home: monthly pass with 0 days left, shown in red',l:[[[49.1,42.4,42.9,6.9],'pay','Top up'],[[4.3,15.8,91.5,23.6],'trips','Next pass'],[[82.9,7,12.8,4.9],'reg1','Add a pass'],[TAB_RT,'routes','Routes'],[TAB_AV,'avisos','Alerts'],[TAB_PR,'profile','Profile']]},
+    home:{alt:'Home: monthly pass, 30 days left',l:[[[49.1,42.4,42.9,6.9],'pay','Top up'],[[4.3,15.8,91.5,23.6],'trips','Next pass'],[[82.9,7,12.8,4.9],'reg1','Add a pass'],[TAB_RT,'routes','Routes'],[TAB_AV,'avisos','Alerts'],[TAB_PR,'profile','Profile']]},
+    push:{alt:'Notification: 3 days left on your pass. Top up now to keep travelling.',auto:['home3',5000],l:[[[2.1,6.4,93.4,10.2],'pay','Open the notification'],[[49.1,42.4,42.9,6.9],'pay','Top up'],[TAB_RT,'routes','Routes'],[TAB_AV,'avisos','Alerts'],[TAB_PR,'profile','Profile']]},
+    home3:{alt:'Home: monthly pass, 3 days left, shown in amber',l:[[[49.1,42.4,42.9,6.9],'pay','Top up'],[[4.3,15.8,91.5,23.6],'trips','Next pass'],[[82.9,7,12.8,4.9],'reg1','Add a pass'],[TAB_RT,'routes','Routes'],[TAB_AV,'avisos','Alerts'],[TAB_PR,'profile','Profile']]},
+    trips:{alt:'Home: pay-per-trip pass, 2 trips left',l:[[[49.1,42.4,42.9,6.9],'pay','Top up'],[[4.3,15.8,91.5,23.6],'home','Previous pass'],[[82.9,7,12.8,4.9],'reg1','Add a pass'],[TAB_RT,'routes','Routes'],[TAB_AV,'avisos','Alerts'],[TAB_PR,'profile','Profile']]},
+    pay:{alt:'Choose how to pay: monthly pass, 30 days, 24 euros',l:[[[4.3,57.1,91.5,8.9],'card','Credit or debit card'],[[4.3,67.1,91.5,8.6],'sumpp','PayPal'],[[4.3,77,91.5,8.6],'sumap','Apple Pay'],[[0,86.3,100,10.8],'back','Cancel']]},
+    card:{alt:'Add a card',l:[[[8,28.8,12,4.9],'back','Back'],[[8,37.5,84,34],'man2','Fill in the card'],[[8,88.7,84,6.9],'perm','Scan']]},
+    man2:{alt:'Typing the name on the card',l:[[[8,22.7,12.8,4.9],'back','Back'],[[0,30,100,70],'man3','Type']]},
+    man3:{alt:'Typing the card number',l:[[[8,22.7,12.8,4.9],'back','Back'],[[0,30,100,70],'man4','Type']]},
+    man4:{alt:'Card details filled in',l:[[[8,28.8,11.7,4.9],'man3','Back'],[[8,81.8,84,6.9],'man5','Add card'],[[8,88.7,84,6.9],'perm','Scan']]},
+    man5:{alt:'Adding the card',auto:['man6',1000]},
+    man6:{alt:'Card added',auto:['sum',900]},
+    perm:{alt:'Camera access request',l:[[[13.6,50.2,72.8,5.4],'scan1','Allow'],[[13.6,55.7,72.8,5.4],'card',"Don't allow"]]},
+    scan1:{alt:'Scan your card inside the frame',l:[[[4.3,23.3,12.8,4.9],'card','Back'],[[4.3,88.7,91.5,6.9],'scan2','Scan']]},
+    scan2:{alt:'Scanning the card',auto:['sum',1400]},
+    sum:{alt:'Top up summary: monthly pass, plus 30 days to 7 July, Mastercard ending 1289, pay 24 euros',l:[[[4.3,31.2,12.8,4.9],'pay','Back'],[[4.3,88.7,91.5,6.9],'sumload','Pay 24 euros']]},
+    sumload:{alt:'Paying',auto:['toast',1200]},
+    sumpp:{alt:'Top up summary, paying with PayPal',l:[[[4.3,31.2,12.8,4.9],'pay','Back'],[[4.3,88.7,91.5,6.9],'loadpp','Pay 24 euros']]},
+    loadpp:{alt:'Paying with PayPal',auto:['toast',1200]},
+    sumap:{alt:'Top up summary, paying with Apple Pay',l:[[[4.3,31.2,12.8,4.9],'pay','Back'],[[4.3,88.7,91.5,6.9],'loadap','Pay 24 euros']]},
+    loadap:{alt:'Paying with Apple Pay',auto:['toast',1200]},
+    toast:{alt:'Done. Your pass runs to 7 July',auto:['home',2400],l:[[[0,0,100,100],'home','Close']]},
+    avisos:{alt:'Alerts: yours',l:[[[4.3,24.6,91.5,7.9],'profile','Payment method updated'],[[4.3,34.5,91.5,7.9],'home3','3 days left on your pass'],[[4.3,44.3,91.5,7.9],'home','Your pass is topped up'],[[57.7,17.4,21.6,3],'transporte','Lines'],[[82.9,7.9,12.8,4.9],'ajustes','Alert settings'],[TAB_AB,'home','Passes'],[TAB_RT,'routes','Routes'],[TAB_PR,'profile','Profile']]},
+    transporte:{alt:'Alerts: transport lines',l:[[[4.3,24.6,91.5,34.5],'routes','See your lines'],[[20.7,17.4,22.1,3],'avisos','Yours'],[[82.9,7.9,12.8,4.9],'ajustes','Alert settings'],[TAB_AB,'home','Passes'],[TAB_RT,'routes','Routes'],[TAB_PR,'profile','Profile']]},
+    line:{alt:'Line status: delays, closures and works on your lines',l:[[TAB_AB,'home','Passes'],[TAB_RT,'routes','Routes'],[TAB_AV,'avisos','Alerts'],[TAB_PR,'profile','Profile']]},
+    ajustes:{alt:'Alert settings: when 3 days or 2 trips are left',l:[[[4.3,7.9,12.8,4.9],'back','Back'],[TAB_AB,'home','Passes'],[TAB_RT,'routes','Routes'],[TAB_PR,'profile','Profile']],tg:[[77.9,27,13.6,3.8,'Monthly pass alert'],[77.9,35.7,13.6,3.8,'Pay-per-trip pass alert'],[77.9,59.1,13.6,3.8,'Service changes'],[77.9,65.9,13.6,3.8,'Planned works']]},
+    routes:{alt:'Routes: your lines with their status, and saved trips',l:[[[4.3,23.9,91.5,27],'line','See line status'],[[4.3,57.9,91.5,18.2],'line','Saved trips'],[TAB_AB,'home','Passes'],[TAB_AV,'avisos','Alerts'],[TAB_PR,'profile','Profile']]},
+    profile:{alt:'Profile: payment card, alert settings, terms and log out',l:[[[4.3,31.1,91.5,15.5],'card','Payment methods'],[[4.3,53.6,91.5,6.1],'ajustes','Alert settings'],[[4.3,59.7,91.5,6.2],'terms','Terms and conditions'],[[4.3,65.9,91.5,6.5],'on1','Log out'],[TAB_AB,'home','Passes'],[TAB_RT,'routes','Routes'],[TAB_AV,'avisos','Alerts']]}
+  };
+  Object.keys(F).forEach(k => { const i = new Image(); i.src = S + k + '.jpg'; });
+  const dev = document.getElementById('device'); let hist = [], timer, tapped = false;
+  const TG = {};
+  const show = (k, push = true) => {
+    clearTimeout(timer);
+    if (k === 'back') { hist.pop(); k = hist.pop() || 'home'; }
+    if (push) hist.push(k);
+    const f = F[k], old = dev.querySelector('img');
+    const img = new Image(); img.src = S + k + '.jpg'; img.alt = f.alt; img.className = 'out';
+    dev.innerHTML = ''; if (old) dev.appendChild(old); dev.appendChild(img);
+    requestAnimationFrame(() => requestAnimationFrame(() => { img.classList.remove('out'); setTimeout(() => old && old.remove(), 260); }));
+    (f.l || []).forEach(([b, to, label]) => {
+      const h = document.createElement('button'); h.className = 'hot'; h.dataset.go = to; h.setAttribute('aria-label', label);
+      h.style.cssText = `left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:${b[3]}%`; dev.appendChild(h);
+    });
+    (f.tg || []).forEach(([x, y, w, hh, label]) => {
+      const t = document.createElement('button'); t.className = 'tg'; t.setAttribute('role', 'switch'); t.setAttribute('aria-label', label);
+      t.setAttribute('aria-checked', TG[label] === false ? 'false' : 'true');
+      t.style.cssText = `left:${x}%;top:${y}%;width:${w}%;height:${hh}%`;
+      t.addEventListener('click', e => { e.stopPropagation(); const v = t.getAttribute('aria-checked') !== 'true'; t.setAttribute('aria-checked', v); TG[label] = v; });
+      dev.appendChild(t);
+    });
+    if (!tapped && f.l && f.l.length) { const b = f.l[0][0], t = document.createElement('span'); t.className = 'tap'; t.style.cssText = `left:${b[0] + b[2] / 2}%;top:${b[1] + b[3] / 2}%`; dev.appendChild(t); }
+    if (f.auto) timer = setTimeout(() => show(f.auto[0]), f.auto[1]);
+  };
+  dev.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) { tapped = true; show(b.dataset.go); } });
+  document.getElementById('restart').addEventListener('click', () => { hist = []; show('on1'); });
+  show('on1');
+  document.querySelectorAll('.cmp').forEach(f => { const w = f.querySelector('.wipe'), r = f.querySelector('input');
+    r.addEventListener('input', () => { f.classList.add('touched'); w.style.setProperty('--x', r.value + '%'); }); });
+  document.getElementById('alert').addEventListener('click', () => { hist = ['home3']; show('push'); });
+})();
+</script>
+
+<style>
+  html,body{overscroll-behavior-x:none}
+  .swipe-back{position:fixed;z-index:60;left:16px;top:50%;width:48px;height:48px;margin-top:-24px;border-radius:50%;background:var(--bg);border:1px solid var(--fg);
+    display:grid;place-items:center;font:400 20px var(--font-family-mono);pointer-events:none;
+    opacity:var(--p,0);translate:calc(var(--p,0) * 24px - 24px) 0;transition:opacity .15s,translate .15s}
+  .swipe-back.ready{border-color:var(--red);color:var(--red)}
+</style>
+<script>
+// swipe right (trackpad or finger) to go back to the list of projects
+(() => {
+  const href = document.querySelector('.corner a').getAttribute('href');
+  const tip = document.createElement('div'); tip.className = 'swipe-back'; tip.setAttribute('aria-hidden', 'true'); tip.textContent = '←';
+  document.body.appendChild(tip);
+  const NEED = 140; let pull = 0, t, gone = false;
+  const show = p => { tip.style.setProperty('--p', Math.min(Math.max(p, 0), 1)); tip.classList.toggle('ready', p >= 1); };
+  const go = () => { if (gone) return; gone = true; location.href = href; };
+  addEventListener('wheel', e => {
+    if (gone || Math.abs(e.deltaX) <= Math.abs(e.deltaY) * 1.5) return;
+    pull = Math.max(0, pull - e.deltaX); show(pull / NEED);
+    clearTimeout(t); t = setTimeout(() => { if (pull >= NEED) go(); else { pull = 0; show(0); } }, 180);
+  }, { passive: true });
+  let x0 = null, y0 = 0, dx = 0;
+  addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; }, { passive: true });
+  addEventListener('touchmove', e => {
+    if (x0 === null) return;
+    dx = e.touches[0].clientX - x0; const dy = e.touches[0].clientY - y0;
+    if (Math.abs(dy) > Math.abs(dx)) { x0 = null; show(0); return; }
+    show(dx / NEED);
+  }, { passive: true });
+  addEventListener('touchend', () => { if (x0 !== null && dx >= NEED) go(); else show(0); x0 = null; });
+  addEventListener('pageshow', () => { gone = false; pull = 0; show(0); });
+})();
+</script>
+<script src="casos-movil.js?v=1"></script>
+<script src="volver.js?v=2"></script>
+</body>
+</html>

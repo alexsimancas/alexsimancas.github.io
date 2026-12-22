@@ -1,0 +1,41 @@
+/* Cover: drag the sun. What the light touches is ruled, what the night touches is drawn by hand. Script: portada-sol.js */
+.cover{position:relative;height:100svh;min-height:560px;overflow:hidden}
+.cover .ink .label{color:#fff}
+.cover .role{position:absolute;top:calc(var(--spacing-padding-layout-default) + var(--font-line-height-xs));left:var(--spacing-padding-layout-default)}
+.cover .role span{display:block}
+/* on the cover the sun is the switch */
+body.at-cover .switch{opacity:0;visibility:hidden;pointer-events:none}
+.cover{--line:66%;--night:0px;background:#fff;isolation:isolate}
+/* the sun pulls the night down like a blind */
+.night{position:absolute;left:0;right:0;top:0;height:var(--night);background:#111}
+.ink{position:absolute;inset:0;color:#fff;mix-blend-mode:difference;pointer-events:none}
+.ink h1 button{pointer-events:auto}
+.cover canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.cover #disc{z-index:3}
+.cover h1{position:absolute;left:var(--spacing-padding-layout-default);right:var(--spacing-padding-layout-default);top:calc(var(--line) + 40px);font-weight:400;font-size:min(4.2vw,9svh);line-height:1.08;letter-spacing:-.045em}
+.cover .w{all:unset;cursor:pointer;text-decoration:underline;text-underline-offset:.1em;text-decoration-color:currentColor!important;text-decoration-style:solid!important;text-decoration-thickness:.05em!important;transition:text-underline-offset .3s}
+.cover .w[data-go="evenings"]{text-decoration-style:wavy!important;text-decoration-thickness:.035em!important}
+.cover .w:focus-visible{outline:2px solid #fff;outline-offset:4px}
+.sun{position:absolute;z-index:4;left:0;top:0;border-radius:50%;cursor:grab;touch-action:none}
+/* waves leave the sun at rest, one after the other, until someone first touches it */
+.sun::before,.sun::after{content:'';position:absolute;inset:0;border-radius:50%;border:1.5px solid #D40000;opacity:0;pointer-events:none;transform:scale(var(--k,1))}
+@media (prefers-reduced-motion:no-preference){.sun.beat::before,.sun.beat::after{animation:wave 2s cubic-bezier(.2,.6,.4,1) infinite}.sun.beat::after{animation-delay:1s}}
+@keyframes wave{0%{transform:scale(var(--k,1));opacity:.6}100%{transform:scale(calc(var(--k,1)*1.6));opacity:0}}
+.sun:active{cursor:grabbing}.sun:focus-visible{outline:2px solid #D40000;outline-offset:4px}
+.goal{position:absolute;z-index:2;bottom:calc(100% - var(--line));transform:translateX(-50%);cursor:pointer;display:grid;place-items:center;transition:opacity .3s}
+.goal.off{opacity:0;pointer-events:none}
+@media (max-width:767px),(max-aspect-ratio:1/1){.cover{--line:60%}.cover h1{top:calc(var(--line) + 32px);font-size:min(8vw,60px)}}
+@media (max-width:767px){.cover .role{top:calc(var(--spacing-padding-layout-compact) + var(--font-line-height-xs));left:var(--spacing-padding-layout-compact);max-width:50vw}}
+@media (prefers-reduced-motion:reduce){.cover *{transition:none!important}}
+.corner.tl a{padding-left:0}.corner.tr a:last-child{padding-right:0}
+/* the empty place says what to do with the sun, until somebody has done it */
+.goal{align-content:center;text-align:center}
+.goal span{display:block}.goal .how{margin-top:8px}
+@media (min-width:768px){.goal .how br{display:none}}.cover.told .goal .how{display:none}
+/* the way in: only the ball on a blank page; the rest comes in when it lands */
+.corner,.cover .role{transition:opacity .9s .35s}
+html.opening :is(.corner,.cover .role,.cover h1,.cover .goal){opacity:0;transition:none}
+html.opening .sun{pointer-events:none}
+.cover .wd{display:inline-block;animation:word 1s cubic-bezier(.16,1,.3,1) calc(var(--i)*32ms) both}
+html.opening .cover .wd{animation-play-state:paused}
+@keyframes word{from{opacity:0;transform:translateY(.7em)}}

@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contact · Alex Simancas</title>
+<link rel="stylesheet" href="design-system-tokens.css">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{overflow-x:clip}
+  body{--bg:var(--color-background-default);--fg:var(--color-text-primary);--fg2:var(--color-text-secondary);--line:var(--color-text-secondary);--mark:var(--color-action-primary);
+       background:var(--bg);color:var(--fg);font-family:var(--font-family-sans);-webkit-font-smoothing:antialiased;transition:background-color .4s,color .4s}
+  body[data-world="evenings"]{--bg:var(--color-background-inverse);--fg:var(--color-text-inverse);--fg2:var(--color-text-inverse-secondary);--line:var(--color-text-inverse-secondary);--mark:#fff}
+  a{color:inherit}
+  img{display:block;max-width:100%}
+  .label{font:400 var(--font-size-xs)/var(--font-line-height-xs) var(--font-family-mono);letter-spacing:.04em;text-transform:uppercase;color:var(--fg2)}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+  .top{display:flex;justify-content:space-between;gap:24px;padding:24px var(--spacing-padding-layout-default)}
+  .top a{display:inline-block;padding:16px 0;text-decoration:none}
+  .top a:hover,.top [aria-current]{text-decoration:underline;text-underline-offset:4px}
+  .top nav{display:flex;gap:24px}
+
+  main{display:grid;grid-template-columns:repeat(12,1fr);column-gap:var(--layout-grid-gutter);row-gap:64px;padding:80px var(--spacing-padding-layout-default) 120px}
+  .ask{grid-column:1 / span 6;display:flex;flex-direction:column;align-items:flex-start;gap:40px}
+  .ask h1{text-wrap:balance}
+  .w{all:unset;cursor:pointer;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:8px;text-decoration-color:var(--fg2)}
+  .w[aria-pressed="true"]{text-decoration-color:var(--color-action-primary);text-decoration-thickness:8px}
+  .w:focus-visible{outline:2px solid var(--mark);outline-offset:4px;border-radius:var(--radius-sm)}
+  .direct{color:var(--fg2);max-width:400px}
+  .copy{all:unset;cursor:pointer;display:inline-block;color:var(--fg);padding:8px 0;text-decoration:underline;text-underline-offset:8px;text-decoration-thickness:1px}
+  .copy:hover{text-decoration-thickness:2px}
+  .copy:focus-visible,.send:focus-visible,a:focus-visible{outline:2px solid var(--mark);outline-offset:4px;border-radius:var(--radius-sm)}
+  .ways{display:flex;flex-wrap:wrap;gap:8px 40px;margin-top:-24px}
+  .doodle{width:240px;rotate:-6deg;margin-top:8px}
+  .doodle img{width:100%}
+
+  form{grid-column:8 / -1;display:grid;gap:40px;align-content:start}
+  .field{display:grid;gap:8px}
+  .field label,legend{font:500 var(--font-size-sm)/var(--font-line-height-sm) var(--font-family-sans)}
+  .field input,.field textarea{font:400 var(--font-size-md)/var(--font-line-height-md) var(--font-family-sans);color:inherit;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:8px 0;width:100%;resize:vertical}
+  .field textarea{min-height:112px}
+  .field ::placeholder{color:var(--fg2);opacity:1}
+  .field input:focus,.field textarea:focus{outline:0;border-bottom-color:var(--mark);box-shadow:0 1px 0 var(--mark)}
+  fieldset{border:0}
+  .opts{display:grid;margin-top:8px}
+  .opts label{display:flex;align-items:center;gap:16px;height:48px;border-bottom:1px solid var(--line);cursor:pointer;font:400 var(--font-size-md)/var(--font-line-height-md) var(--font-family-sans)}
+  .opts input{appearance:none;width:16px;height:16px;border:1px solid var(--fg);border-radius:50%;flex:none}
+  .opts input:checked{background:var(--color-action-primary);border-color:var(--color-action-primary)}
+  .opts label:has(:focus-visible){outline:2px solid var(--mark);outline-offset:4px;border-radius:var(--radius-sm)}
+  .opts input:focus-visible{outline:0}
+  .opts label:hover{text-decoration:underline;text-underline-offset:8px;text-decoration-thickness:1px}
+  .go{display:grid;gap:16px;justify-items:start}
+  .send{appearance:none;border:0;cursor:pointer;height:48px;padding:0 24px;border-radius:var(--radius-sm);background:var(--color-action-primary);color:var(--color-text-on-action);font:500 var(--font-size-sm)/var(--font-line-height-sm) var(--font-family-sans)}
+  .send:hover{background:var(--fg);color:var(--bg)}
+  .go p{color:var(--fg2)}
+
+  /* bottom bar: small columns on top, the name from side to side */
+  footer{background:var(--color-background-inverse);color:var(--color-text-inverse);padding:40px var(--spacing-padding-layout-default) 24px;overflow:hidden}
+  body[data-world="evenings"] footer{border-top:1px solid var(--color-border-inverse)}
+  .cols{display:grid;grid-template-columns:repeat(12,1fr);gap:40px var(--layout-grid-gutter)}
+  .cols > div{display:grid;align-content:start;justify-items:start;gap:8px}
+  .cols > :nth-child(1){grid-column:1 / span 6}.cols > :nth-child(2){grid-column:7 / span 2}.cols > :nth-child(3){grid-column:9 / span 2}.cols > :nth-child(4){grid-column:11 / span 2}
+  footer .label{color:var(--color-text-inverse-secondary)}
+  .cols a,.cols .copy{color:inherit;text-decoration:none;padding:4px 0;font:400 var(--font-size-sm)/var(--font-line-height-sm) var(--font-family-sans)}
+  .cols a:hover,.cols .copy:hover{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+  .cols p{padding:4px 0;font:400 var(--font-size-sm)/var(--font-line-height-sm) var(--font-family-sans)}
+  footer a:focus-visible,footer .copy:focus-visible{outline-color:#fff}
+  .big{margin-top:80px;font-family:var(--font-family-sans);font-weight:400;font-size:15vw;line-height:1;letter-spacing:-.055em;white-space:nowrap;width:max-content}
+
+  @media (max-width:1023px){.ask{grid-column:1 / -1}form{grid-column:1 / -1}}
+  @media (max-width:767px){
+    .top{padding:8px 16px}
+    main{padding-top:40px;padding-bottom:80px}
+    .doodle{width:160px}
+    .cols > :nth-child(1){grid-column:1 / -1}.cols > :nth-child(2){grid-column:1 / span 6}.cols > :nth-child(3){grid-column:7 / -1}.cols > :nth-child(4){grid-column:1 / -1}
+    .cols a,.cols .copy{padding:12px 0}.cols > div{gap:0}
+    .big{margin-top:40px}
+  }
+  @media (prefers-reduced-motion:reduce){body{transition:none}}
+</style>
+</head>
+<body data-world="days">
+
+<header class="top label">
+  <a href="days-evenings.html?world=days">Alex Simancas</a>
+  <nav aria-label="Main"><a href="about.html">(About me)</a><a href="contact.html" aria-current="page">(Contact)</a></nav>
+</header>
+
+<main>
+  <div class="ask">
+    <h1 class="composition-title-hero">Is this for my <button class="w" type="button" data-w="days" aria-pressed="true">days</button> or my <button class="w" type="button" data-w="evenings" aria-pressed="false">evenings</button>?</h1>
+    <p class="direct composition-content-lead">Tell me what you have in mind, or find me here:</p>
+    <div class="ways composition-content-lead"><button class="copy" type="button">alexr.simancas@gmail.com</button><a class="copy" href="https://www.linkedin.com/in/alexrsimancas/" target="_blank" rel="noopener">LinkedIn</a></div>
+    <div class="doodle"><img src="prototype-img/doodle-lets-work-together-red.png" alt="Let's work together!"></div>
+  </div>
+
+  <form id="form">
+    <div class="field"><label for="n">Your name</label><input id="n" name="name" autocomplete="name" required></div>
+    <fieldset><legend>What is it about?</legend>
+      <div class="opts">
+        <label><input type="radio" name="about" value="Product design" data-w="days" checked>Product design</label>
+        <label><input type="radio" name="about" value="Illustration" data-w="evenings">Illustration</label>
+        <label><input type="radio" name="about" value="Hello">Just saying hi</label>
+      </div>
+    </fieldset>
+    <div class="field"><label for="m">Your message</label><textarea id="m" name="message" rows="3" required></textarea></div>
+    <div class="go"><button class="send" type="submit">Write the email</button>
+      <p class="composition-content-body">Your mail app opens with the message written. You press send.</p></div>
+  </form>
+</main>
+
+<footer>
+  <div class="cols">
+    <div><span class="label">Email me</span><button class="copy" type="button">alexr.simancas@gmail.com</button></div>
+    <div><span class="label">Pages</span><a href="days-evenings.html?world=days">Days</a><a href="days-evenings.html?world=evenings">Evenings</a><a href="about.html">About me</a><a href="contact.html">Contact</a></div>
+    <div><span class="label">Elsewhere</span><a href="https://www.linkedin.com/in/alexrsimancas/" target="_blank" rel="noopener">LinkedIn</a></div>
+    <div><span class="label">Based in</span><p>Madrid</p></div>
+  </div>
+  <div class="big" id="big">Alex Simancas</div>
+</footer>
+<span class="sr" id="status" role="status"></span>
+
+<script>
+const MAIL = 'alexr.simancas@gmail.com', body = document.body, $$ = s => document.querySelectorAll(s);
+const setWorld = w => { body.dataset.world = w; $$('.w').forEach(b => b.setAttribute('aria-pressed', b.dataset.w === w)); };
+// open in the world the visitor comes from
+let from = 'days'; try { from = new URLSearchParams(location.search).get('world') || localStorage.getItem('world') || 'days'; } catch (e) {}
+if (from === 'evenings') { setWorld(from); document.querySelector('input[data-w="evenings"]').checked = true; }
+// the words in the question and the options do the same thing
+$$('.w').forEach(b => b.addEventListener('click', () => { setWorld(b.dataset.w); document.querySelector(`input[data-w="${b.dataset.w}"]`).checked = true; }));
+$$('input[name=about]').forEach(r => r.addEventListener('change', () => { if (r.dataset.w) setWorld(r.dataset.w); }));
+// click copies the address; if copying fails, the mail app opens
+$$('button.copy').forEach(b => b.addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(MAIL); } catch (e) { location.href = 'mailto:' + MAIL; return; }
+  b.style.minWidth = b.offsetWidth + 'px';
+  b.textContent = document.getElementById('status').textContent = 'Email copied';
+  clearTimeout(b.t); b.t = setTimeout(() => { b.textContent = MAIL; b.style.minWidth = ''; document.getElementById('status').textContent = ''; }, 2000);
+}));
+const mailto = f => `mailto:${MAIL}?subject=${encodeURIComponent(f.get('about') + ', from ' + f.get('name'))}&body=${encodeURIComponent(f.get('message'))}`;
+document.getElementById('form').addEventListener('submit', e => { e.preventDefault(); location.href = mailto(new FormData(e.target)); });
+// the name always goes from side to side
+const big = document.getElementById('big');
+const fit = () => { const cs = getComputedStyle(big.parentElement), room = big.parentElement.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  big.style.fontSize = '100px'; const r = document.createRange(); r.selectNodeContents(big); big.style.fontSize = 100 * room / (r.getBoundingClientRect().width + 5.5) + 'px'; };
+fit(); addEventListener('resize', fit);
+</script>
+</body>
+</html>
