@@ -1510,16 +1510,9 @@ function openGate(world, again) {
   gsap.set(leaves, { autoAlpha: 0 });
   const tl = gsap.timeline({ defaults: { ease: 'power3.inOut' } });
   if (innerWidth < 768) {
-    // phone: the two halves swing open on their hinges, like a real gate. Through the gap the night comes out,
-    // fills the screen, and Evenings is there. The drawing only moves as a whole, it is never redrawn
-    const g2 = door.querySelector('.gate').getBoundingClientRect(), W = innerWidth, H = innerHeight;
-    const mid = g2.left + g2.width / 2, box = (l, r) => `inset(${g2.top}px ${W - r}px ${H - g2.bottom}px ${l}px)`;
-    const night = document.createElement('div');
-    night.style.cssText = `position:absolute;inset:0;background:#111;clip-path:${box(mid, mid + .01)}`;
-    const half = g2.width / 2, P = 700;
-    const gap = () => { const a = Math.abs(gsap.getProperty(clones[0], 'rotationY')) * Math.PI / 180, d = half * Math.cos(a) * P / (P + half * Math.sin(a));
-      night.style.clipPath = box(g2.left + d, g2.right - d + .01); };
-    veil.prepend(night);
+    // phone: the two halves swing open on their hinges, like a real gate, while the whole screen turns to night
+    // (as on the computer), and Evenings is there. The drawing only moves as a whole, it is never redrawn
+    const P = 700;
     const swap = () => {
       applyWorld(world); buildMotion();
       gsap.set('.ev-title > *', { autoAlpha: 0, y: 16 });
@@ -1529,24 +1522,24 @@ function openGate(world, again) {
     };
     const done = () => { veil.remove(); gsap.set([leaves, '#door > *'], { clearProps: 'all' }); passing = false; gateDrawn = false; };
     if (reduce) {   // no swinging for people who asked for less motion: a plain fade into Evenings
-      tl.to(night, { clipPath: 'inset(0px 0px 0px 0px)', duration: .01 }, 0).fromTo(veil, { opacity: 0 }, { opacity: 1, duration: .3, ease: 'none' }, 0)
+      tl.fromTo(veil, { backgroundColor: 'rgba(17,17,17,0)' }, { backgroundColor: 'rgba(17,17,17,1)', duration: .3, ease: 'none' }, 0).set(clones, { opacity: 0 }, 0)
         .add(swap, .3).to(veil, { opacity: 0, duration: .3, ease: 'none' }, .35).set('.ev-title > *', { autoAlpha: 1, y: 0 }, .35).add(done, .7);
       return;
     }
     gsap.set(clones, { transformPerspective: P });
     tl.to('#door > :not(.gate)', { autoAlpha: 0, y: -8, duration: .25, ease: 'power2.out' }, 0)
-      // the halves turn on the outer edge; the gap between them opens onto the night
-      // (the gap is worked out from the turn itself, with the same perspective, so it always meets the inner edges)
-      .to(clones[0], { rotationY: 80, duration: 1.2, ease: 'power2.inOut', onUpdate: gap }, .1)
-      .to(clones[1], { rotationY: -80, duration: 1.2, ease: 'power2.inOut' }, .1)
-      // then the night comes through the gate and fills the screen; the gate fades as you pass it
-      .fromTo(night, { clipPath: () => night.style.clipPath }, { clipPath: 'inset(0px 0px 0px 0px)', duration: .55, ease: 'power2.in', immediateRender: false }, 1.15)
-      .to(clones, { opacity: 0, duration: .45, ease: 'power2.in' }, 1.15)
-      .add(swap, 1.72)
+      // night falls first, quickly, and the gate turns to white lines on the dark, as it looks in Evenings
+      .fromTo(veil, { backgroundColor: 'rgba(17,17,17,0)', '--fg': '#111111' }, { backgroundColor: 'rgba(17,17,17,1)', '--fg': '#ffffff', duration: .4, ease: 'power2.inOut' }, .05)
+      // then the halves turn open on their outer edges
+      .to(clones[0], { rotationY: 80, duration: 1.2, ease: 'power2.inOut' }, .45)
+      .to(clones[1], { rotationY: -80, duration: 1.2, ease: 'power2.inOut' }, .45)
+      // through the open gate: it fades as you pass it
+      .to(clones, { opacity: 0, duration: .4, ease: 'power2.in' }, 1.45)
+      .add(swap, 1.88)
       // the page behind is already Evenings, the same dark: lift the veil and the title comes in
-      .to(veil, { opacity: 0, duration: .35, ease: 'none' }, 1.76)
-      .to('.ev-title > *', { autoAlpha: 1, y: 0, duration: .6, ease: 'power3.out', stagger: .08 }, 1.76)
-      .add(done, 2.25);
+      .to(veil, { opacity: 0, duration: .35, ease: 'none' }, 1.92)
+      .to('.ev-title > *', { autoAlpha: 1, y: 0, duration: .6, ease: 'power3.out', stagger: .08 }, 1.92)
+      .add(done, 2.4);
     return;
   }
   tl.to('#door > :not(.gate)', { autoAlpha: 0, y: -8, duration: .25, ease: 'power2.out' }, 0)

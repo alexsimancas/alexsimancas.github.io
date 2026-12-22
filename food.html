@@ -231,14 +231,25 @@ function listen() { if (calm.matches) return; removeEventListener('devicemotion'
 if (coarse.matches) listen();   // Android feels it straight away; an iPhone sends nothing until its own question gets a yes
 const ask = window.DeviceMotionEvent && DeviceMotionEvent.requestPermission;
 // Safari only lets a page ask after a touch, so the first one anywhere does it (links aside). If it says it was not a real touch, the next one tries
+// the hint tells the truth about shaking on this phone
+const hint = document.querySelector('span.touch');
+const say = t => { if (hint) hint.textContent = t; };
+if (coarse.matches && calm.matches) say('Throw one. Shaking is off while Reduce Motion is on.');
 if (ask && coarse.matches && !calm.matches) {
-  let asking = false;
-  const first = async e => {
-    if (asking || e.target.closest?.('a')) return; asking = true;
-    try { if (await DeviceMotionEvent.requestPermission() === 'granted') listen(); ['touchend', 'click'].forEach(t => document.removeEventListener(t, first)); } catch (err) {}
-    asking = false;
+  // an iPhone only feels the phone after its own question gets a yes, and it only lets a page ask on a tap.
+  // So any tap asks: a short touch on the page, a food or the grid button (dragging a food is not a tap)
+  say('Throw one, or tap the screen once and shake your phone.');
+  let done = false;
+  const first = e => {
+    if (done || (e.target.closest && e.target.closest('a'))) return;
+    let p; try { p = DeviceMotionEvent.requestPermission(); } catch (err) { return; }   // asked right inside the tap, nothing before it
+    done = true;
+    Promise.resolve(p).then(r => {
+      if (r === 'granted') { listen(); say('Throw one, or shake your phone.'); }
+      else say('Throw one. To shake, allow motion: close this tab, open it again and tap Allow.');
+    }, () => { done = false; });   // not taken as a real tap: the next one asks again
   };
-  ['touchend', 'click'].forEach(t => document.addEventListener(t, first));
+  ['pointerup', 'touchend', 'click'].forEach(t => document.addEventListener(t, first, true));
 }
 let w0 = innerWidth, rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (innerWidth === w0 && matchMedia('(pointer:coarse)').matches) return; w0 = innerWidth; arrange(); }, 150); });
 Promise.all([document.fonts.ready, ...items.map(o => o.el.decode().catch(() => {}))]).then(() => { measure(); items.forEach(o => { o.x = W / 2; o.y = H / 2; }); arrange(); });
