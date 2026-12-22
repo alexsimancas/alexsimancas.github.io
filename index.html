@@ -6,6 +6,11 @@
 <title>Alex Simancas · Days and Evenings</title>
 <link rel="stylesheet" href="design-system-tokens.css">
 <link rel="stylesheet" href="portada-sol.css?v=22">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js">
+<link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js">
+<link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js">
+<link rel="preload" as="script" href="portada-sol.js?v=23">
 <script>
 // the way in of the cover (portada-sol.js): once per visit, when somebody arrives at the top. Going back home doesn't repeat it; reloading does
 (() => { try {
@@ -19,7 +24,8 @@
     || (type !== 'reload' && new URLSearchParams(location.search).has('world')) || new URLSearchParams(location.search).get('world') === 'evenings' || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
   localStorage.setItem('world', 'days');
   document.documentElement.classList.add('opening');
-  setTimeout(() => { if (!window.sunCover) document.documentElement.classList.remove('opening'); }, 5000);
+  // only a safety net if the scripts never arrive: a first visit on a phone can take a while to download them
+  setTimeout(() => { if (!window.sunCover) document.documentElement.classList.remove('opening'); }, 15000);
 } catch (e) {} })();
 </script>
 <style>
