@@ -52,6 +52,7 @@ const FOODS = 'strawberry cherries apple tomato sliced-tomato watermelon red-pep
 const stage = document.getElementById('stage'), text = document.getElementById('text'), btn = document.getElementById('order'), path = document.querySelector('.cells path');
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
 let W, H, box, base, grid = false, raf = 0, front = 1, held = null, last = 0, age = 0;
+const MAX = 20, BOUNCE = .55;   // top speed in px per frame, and how much of it an edge gives back
 
 const items = FOODS.map((name, i) => {
   const el = new Image(); el.src = DIR + name + '.svg'; el.alt = ''; el.draggable = false; el.className = 'food'; stage.append(el);
@@ -126,7 +127,7 @@ function tick(now) {
         if (Math.hypot(dx, dy) < .4 && Math.hypot(o.vx, o.vy) < .1) { [o.x, o.y] = o.to; o.vx = o.vy = 0; if (!grid) o.to = null; }
       } else { const f = Math.pow(.965, dt); o.vx *= f; o.vy *= f; }
       o.x += o.vx * dt; o.y += o.vy * dt;
-      if (Math.hypot(o.vx, o.vy) > .04 || (o.to && (o.x !== o.to[0] || o.y !== o.to[1]))) busy = true; else if (!o.to) o.vx = o.vy = 0;
+      if (Math.hypot(o.vx, o.vy) > (age < 600 ? .04 : .5) || (o.to && (o.x !== o.to[0] || o.y !== o.to[1]))) busy = true; else if (!o.to) o.vx = o.vy = 0;
     }
     const s = size(o) / 128 * (o === held ? 1.15 : 1), a = grid ? 0 : o.tilt + Math.max(-24, Math.min(24, o.vx * 1.2));
     o.s += (s - o.s) * (1 - Math.pow(.85, dt)); o.a += (a - o.a) * (1 - Math.pow(.88, dt));
@@ -143,10 +144,10 @@ function tick(now) {
     }
     for (const o of items) { if (o === held) continue; const r = reach(o);
       const ox = box.r + r - o.x, oy = box.b + r - o.y;
-      if (!o.to && ox > 0 && oy > 0) { busy = true; if (ox < oy && box.r + size(o) < W) { o.x += Math.min(ox, 12); o.vx = Math.abs(o.vx) * .6; } else { o.y += Math.min(oy, 12); o.vy = Math.abs(o.vy) * .6; } }
+      if (!o.to && ox > 0 && oy > 0) { if (age < 600) busy = true; if (ox < oy && box.r + size(o) < W) { o.x += Math.min(ox, 12); o.vx = Math.abs(o.vx) * .6; } else { o.y += Math.min(oy, 12); o.vy = Math.abs(o.vy) * .6; } }
       // the edges of the page come last, so nothing ever ends a frame outside
-      if (o.x < r) { o.x = r; o.vx = Math.abs(o.vx) * .85; } if (o.x > W - r) { o.x = W - r; o.vx = -Math.abs(o.vx) * .85; }
-      if (o.y < r) { o.y = r; o.vy = Math.abs(o.vy) * .85; } if (o.y > H - r) { o.y = H - r; o.vy = -Math.abs(o.vy) * .85; }
+      if (o.x < r) { o.x = r; o.vx = Math.abs(o.vx) * BOUNCE; } if (o.x > W - r) { o.x = W - r; o.vx = -Math.abs(o.vx) * BOUNCE; }
+      if (o.y < r) { o.y = r; o.vy = Math.abs(o.vy) * BOUNCE; } if (o.y > H - r) { o.y = H - r; o.vy = -Math.abs(o.vy) * BOUNCE; }
     }
   }
   items.forEach(paint); raf = busy ? requestAnimationFrame(tick) : 0;
@@ -194,7 +195,7 @@ const drop = e => {
     o.vx = o.vy = 0; wake(); return;
   }
   if (calm.matches || e.timeStamp - o.t > 80) o.vx = o.vy = 0;
-  const v = Math.hypot(o.vx, o.vy); if (v > 40) { o.vx *= 40 / v; o.vy *= 40 / v; } wake();
+  const v = Math.hypot(o.vx, o.vy); if (v > MAX) { o.vx *= MAX / v; o.vy *= MAX / v; } wake();
 };
 // Safari can still tug at a page that does not scroll: not while it all fits
 stage.addEventListener('touchmove', e => { if ((held || !document.documentElement.classList.contains('long') && stage.offsetHeight <= innerHeight) && e.cancelable) e.preventDefault(); }, { passive: false });
@@ -208,8 +209,8 @@ btn.addEventListener('click', () => { grid = !grid; arrange(); });
 function shake(ax, ay) {   // ax, ay: the jolt, in px per frame. The food stays behind, like things in a box
   if (grid) { grid = false; mode(); }
   items.forEach(o => { if (o === held) return; o.to = null; const k = .6 + Math.random() * .8;
-    o.vx += ax * k + (Math.random() - .5) * 32; o.vy += ay * k + (Math.random() - .5) * 32;
-    const v = Math.hypot(o.vx, o.vy); if (v > 40) { o.vx *= 40 / v; o.vy *= 40 / v; } });
+    o.vx += ax * k + (Math.random() - .5) * 16; o.vy += ay * k + (Math.random() - .5) * 16;
+    const v = Math.hypot(o.vx, o.vy); if (v > MAX) { o.vx *= MAX / v; o.vy *= MAX / v; } });
   wake();
 }
 const slow = { x: 0, y: 0 }; let hits = 0, hitAt = 0;
@@ -219,7 +220,7 @@ function feel(e) {
   const x = m.x - slow.x, y = m.y - slow.y, now = e.timeStamp;
   if (Math.hypot(x, y) < 9 || now - hitAt < 80) return;
   hits = now - hitAt < 600 ? hits + 1 : 1; hitAt = now;
-  if (hits > 1) shake(-x * 1.4, y * 1.4);   // one bump is walking or putting the phone down; two in a row is a shake
+  if (hits > 1) shake(-x * .8, y * .8);   // one bump is walking or putting the phone down; two in a row is a shake
 }
 const coarse = matchMedia('(pointer:coarse)');
 function listen() { if (calm.matches) return; removeEventListener('devicemotion', feel); addEventListener('devicemotion', feel); }
