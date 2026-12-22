@@ -52,7 +52,7 @@ const FOODS = 'strawberry cherries apple tomato sliced-tomato watermelon red-pep
 const stage = document.getElementById('stage'), text = document.getElementById('text'), btn = document.getElementById('order'), path = document.querySelector('.cells path');
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
 let W, H, box, base, grid = false, raf = 0, front = 1, held = null, last = 0, age = 0;
-const MAX = 20, BOUNCE = .55;   // top speed in px per frame, and how much of it an edge gives back
+const MAX = 29, BOUNCE = .7;   // top speed in px per frame, and how much of it an edge gives back
 
 const items = FOODS.map((name, i) => {
   const el = new Image(); el.src = DIR + name + '.svg'; el.alt = ''; el.draggable = false; el.className = 'food'; stage.append(el);
@@ -209,7 +209,7 @@ btn.addEventListener('click', () => { grid = !grid; arrange(); });
 function shake(ax, ay) {   // ax, ay: the jolt, in px per frame. The food stays behind, like things in a box
   if (grid) { grid = false; mode(); }
   items.forEach(o => { if (o === held) return; o.to = null; const k = .6 + Math.random() * .8;
-    o.vx += ax * k + (Math.random() - .5) * 16; o.vy += ay * k + (Math.random() - .5) * 16;
+    o.vx += ax * k + (Math.random() - .5) * 23; o.vy += ay * k + (Math.random() - .5) * 23;
     const v = Math.hypot(o.vx, o.vy); if (v > MAX) { o.vx *= MAX / v; o.vy *= MAX / v; } });
   wake();
 }
@@ -220,7 +220,7 @@ function feel(e) {
   const x = m.x - slow.x, y = m.y - slow.y, now = e.timeStamp;
   if (Math.hypot(x, y) < 9 || now - hitAt < 80) return;
   hits = now - hitAt < 600 ? hits + 1 : 1; hitAt = now;
-  if (hits > 1) shake(-x * .8, y * .8);   // one bump is walking or putting the phone down; two in a row is a shake
+  if (hits > 1) shake(-x * 1.1, y * 1.1);   // one bump is walking or putting the phone down; two in a row is a shake
 }
 const coarse = matchMedia('(pointer:coarse)');
 function listen() { if (calm.matches) return; removeEventListener('devicemotion', feel); addEventListener('devicemotion', feel); }
