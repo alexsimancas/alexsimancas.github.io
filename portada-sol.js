@@ -117,4 +117,6 @@ let rw=innerWidth,rh=innerHeight;addEventListener('resize',()=>{if(rw>=280&&inne
 addEventListener('pagehide',()=>{try{sessionStorage.setItem('cover-y',scrollY)}catch(e){}});
 // the chalk keeps moving a little while the evening sun is on screen
 if(!still)setInterval(()=>{if(boil&&begun&&!raf&&!document.hidden&&scrollY<H)paint()},280);
+// a page translator (Google, Safari) drops the spaces around the two underlined words: when that happens, put the gap back
+{const h=cover.querySelector('h1');const gap=()=>h.querySelectorAll('.w').forEach(b=>{const p=b.previousSibling,n=b.nextSibling;b.style.marginLeft=p&&!/\s$/.test(p.textContent)?'.25em':'';b.style.marginRight=n&&!/^[\s.,;:!?]/.test(n.textContent)?'.25em':''});if(h){new MutationObserver(gap).observe(h,{childList:true,subtree:true,characterData:true});gap()}}
 })();
