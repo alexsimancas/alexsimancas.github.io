@@ -1012,14 +1012,14 @@ function buildMotion() {
     const door = document.getElementById('door'), gateEl = door.querySelector('.gate');
     const spread = () => phone ? gateEl.offsetWidth / 2 - 24 : 280;
     const centre = () => phone ? 0 : innerHeight / 2 - (gateEl.offsetTop + gateEl.offsetHeight / 2);
-    const open = tl => tl.to(dusk, { p: 1, duration: 1, ease: 'none', onUpdate: paintDusk, data: 'open' })
-      .to('#door > :not(.gate)', { autoAlpha: 0, y: -8, duration: .35, ease: 'none', data: 'open' }, '<')
-      .to(gateEl, { y: centre, duration: 1, ease: 'power1.inOut', data: 'open' }, '<')
-      .to('#door .leaf.l', { x: () => -spread(), opacity: phone ? .35 : 1, duration: 1, ease: 'power1.inOut', data: 'open' }, '<')
-      .to('#door .leaf.r', { x: spread, opacity: phone ? .35 : 1, duration: 1, ease: 'power1.inOut', data: 'open' }, '<')
-      .to({}, { duration: .25, data: 'open' });
+    const open = tl => tl.to(dusk, { p: 1, duration: 2.4, ease: 'none', onUpdate: paintDusk, data: 'open' })
+      .to('#door > :not(.gate)', { autoAlpha: 0, y: -8, duration: .8, ease: 'none', data: 'open' }, '<')
+      .to(gateEl, { y: centre, duration: 2.4, ease: 'power1.inOut', data: 'open' }, '<')
+      .to('#door .leaf.l', { x: () => -spread(), opacity: phone ? .35 : 1, duration: 2.4, ease: 'power1.inOut', data: 'open' }, '<')
+      .to('#door .leaf.r', { x: spread, opacity: phone ? .35 : 1, duration: 2.4, ease: 'power1.inOut', data: 'open' }, '<')
+      .to({}, { duration: .4, data: 'open' });
     // the opening on its own, for a gate that is already drawn
-    const makeOpen = () => open(gsap.timeline({ scrollTrigger: { trigger: door, start: phone ? 'center center' : 'top top', end: '+=150%', pin: true, scrub: 0.6, invalidateOnRefresh: true, onLeave: passThrough } }));
+    const makeOpen = () => open(gsap.timeline({ scrollTrigger: { trigger: door, start: phone ? 'center center' : 'top top', end: '+=280%', pin: true, scrub: 0.6, invalidateOnRefresh: true, onLeave: passThrough } }));
     const makeGate = () => {
     if (gateDrawn) drawn();
     if (phone) {
@@ -1031,7 +1031,7 @@ function buildMotion() {
       // without the page jumping, and the opening waits on its own for the next time you come down
       const unpin = st => { const y = st.start; st.kill(true, true); dusk.p = 0; paintDusk(); gsap.set(['#door > *', '#door .leaf'], { clearProps: 'transform,opacity,visibility' }); gsap.set('#door .btn', { autoAlpha: 1, y: 0 }); lenis.scrollTo(y, { immediate: true, force: true }); makeOpen(); ScrollTrigger.refresh(); };
       let openAt = 1;
-      const tl = gsap.timeline({ scrollTrigger: { trigger: door, start: 'top top', end: '+=260%', pin: true, scrub: 0.6, invalidateOnRefresh: true,
+      const tl = gsap.timeline({ scrollTrigger: { trigger: door, start: 'top top', end: '+=420%', pin: true, scrub: 0.6, invalidateOnRefresh: true,
         onUpdate: st => { if (gateDrawn && st.direction < 0 && st.isActive && st.progress < openAt) unpin(st); },
         onLeave: passThrough } });
       draw(tl)
