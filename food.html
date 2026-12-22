@@ -16,12 +16,9 @@
   .text p{color:var(--color-text-inverse-secondary)}
   /* the site's own button, same as in Evenings (design-system-preview: btn-primary) */
   .btn{appearance:none;border:0;cursor:pointer;display:inline-flex;align-items:center;gap:var(--spacing-gap-xs);height:var(--sizing-action-md);padding:0 24px;border-radius:var(--radius-sm);background:var(--color-action-primary);color:var(--color-text-on-action)}
-  /* the system's btn-secondary, with its inverse colours for the black page */
-  .btn-secondary{border:1px solid var(--color-text-inverse);background:none;color:var(--color-text-inverse)}
-  @media (hover:hover){.btn:hover{background:var(--color-text-inverse);color:var(--color-background-inverse)}.btn-secondary:hover{background:var(--color-border-inverse);color:var(--color-text-inverse)}}
-  .actions{display:flex;flex-wrap:wrap;gap:var(--spacing-gap-xs)}
+  @media (hover:hover){.btn:hover{background:var(--color-text-inverse);color:var(--color-background-inverse)}}
   .touch{display:none}
-  @media (hover:none) and (pointer:coarse){.touch{display:inline-flex}span.touch{display:inline}.mouse{display:none}}
+  @media (hover:none) and (pointer:coarse){.touch{display:inline}.mouse{display:none}}
   /* a phone: the page is exactly what Safari leaves between its bars, and it does not scroll (lying down it is too low, so there it can) */
   @media (hover:none) and (pointer:coarse) and (min-height:480px){
     html:not(.long),html:not(.long) body{position:fixed;inset:0;overflow:hidden;overscroll-behavior:none;touch-action:none}
@@ -44,11 +41,8 @@
   <div class="text" id="text">
     <a class="utility-ui-label" id="back" href="days-evenings.html?world=evenings#food">&larr; (Evenings)</a>
     <h1 class="composition-title-heading-xl">65 foods, one square</h1>
-    <p class="composition-content-body">I drew them at Cabify, each one inside the same 64 × 64 px square. They never went to production. <span class="mouse">Grab one and throw it.</span><span class="touch">Throw one, or shake.</span><span class="ingrid drag">Drag one onto another and they swap.</span><span class="ingrid tap">Tap two and they swap, or hold one and drag it.</span></p>
-    <div class="actions">
-      <button class="btn utility-component-button" id="order" type="button">Put them on the grid</button>
-      <button class="btn btn-secondary utility-component-button touch" id="shake" type="button">Shake</button>
-    </div>
+    <p class="composition-content-body">I drew them at Cabify, each one inside the same 64 × 64 px square. They never went to production. <span class="mouse">Grab one and throw it.</span><span class="touch">Throw one, or shake your phone.</span><span class="ingrid drag">Drag one onto another and they swap.</span><span class="ingrid tap">Tap two and they swap, or hold one and drag it.</span></p>
+    <button class="btn utility-component-button" id="order" type="button">Put them on the grid</button>
   </div>
 </main>
 <script>
@@ -210,8 +204,7 @@ stage.addEventListener('pointerup', drop); stage.addEventListener('pointercancel
 document.getElementById('back').addEventListener('click', e => { if (/days-evenings|\/$|index/.test(document.referrer) && history.length > 1) { e.preventDefault(); history.back(); } });
 btn.addEventListener('click', () => { grid = !grid; arrange(); });
 
-// phones: shake the phone and everything flies. The button does the same for anyone who can't or won't shake it,
-// and on an iPhone that first tap is also when Safari asks for permission to feel the movement
+// phones: shake the phone and everything flies
 function shake(ax, ay) {   // ax, ay: the jolt, in px per frame. The food stays behind, like things in a box
   if (grid) { grid = false; mode(); }
   items.forEach(o => { if (o === held) return; o.to = null; const k = .6 + Math.random() * .8;
@@ -230,14 +223,18 @@ function feel(e) {
 }
 const coarse = matchMedia('(pointer:coarse)');
 function listen() { if (calm.matches) return; removeEventListener('devicemotion', feel); addEventListener('devicemotion', feel); }
-if (coarse.matches) listen();   // Android feels it straight away; an iPhone sends nothing until the Shake button gets a yes
+if (coarse.matches) listen();   // Android feels it straight away; an iPhone sends nothing until its own question gets a yes
 const ask = window.DeviceMotionEvent && DeviceMotionEvent.requestPermission;
-document.getElementById('shake').addEventListener('click', async () => {
-  if (ask && !calm.matches) try { if (await DeviceMotionEvent.requestPermission() === 'granted') listen(); } catch (e) {}
-  if (calm.matches) { if (grid) grid = false; arrange(); return; }
-  const t = Math.random() * 6.28, x = Math.cos(t) * 30, y = Math.sin(t) * 30;   // to and fro, like a hand would
-  [1, -1.6, 1.3].forEach((k, n) => setTimeout(() => shake(x * k, y * k), n * 140));
-});
+// Safari only lets a page ask after a touch, so the first one anywhere does it (links aside). If it says it was not a real touch, the next one tries
+if (ask && coarse.matches && !calm.matches) {
+  let asking = false;
+  const first = async e => {
+    if (asking || e.target.closest?.('a')) return; asking = true;
+    try { if (await DeviceMotionEvent.requestPermission() === 'granted') listen(); ['touchend', 'click'].forEach(t => document.removeEventListener(t, first)); } catch (err) {}
+    asking = false;
+  };
+  ['touchend', 'click'].forEach(t => document.addEventListener(t, first));
+}
 let w0 = innerWidth, rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (innerWidth === w0 && matchMedia('(pointer:coarse)').matches) return; w0 = innerWidth; arrange(); }, 150); });
 Promise.all([document.fonts.ready, ...items.map(o => o.el.decode().catch(() => {}))]).then(() => { measure(); items.forEach(o => { o.x = W / 2; o.y = H / 2; }); arrange(); });
 </script>
