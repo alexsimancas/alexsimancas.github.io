@@ -4,7 +4,7 @@
 const RISE=.07,SET=.93,DAY=.33,still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const $=i=>document.getElementById(i),cover=$('top'),sun=$('sun'),root=document.documentElement,gd=$('gd'),ge=$('ge'),time=$('time'),cv=$('c'),g=cv.getContext('2d'),dv=$('disc'),d=dv.getContext('2d');
 // a browser in Spanish gets the sentence written in Spanish (castellano.js sets data-es), before anything splits it into words
-if(root.dataset.es==='1'){const h=cover.querySelector('h1'),bd=h.querySelector('[data-go="days"]'),be=h.querySelector('[data-go="evenings"]');bd.textContent='días';be.textContent='tardes';h.replaceChildren('Soy Alex. Paso los ',bd,' encajando ilustraciones en una cuadrícula y las ',be,' dibujando fuera de ella.')}
+if(root.dataset.es==='1'){const h=cover.querySelector('h1'),bd=h.querySelector('[data-go="days"]'),be=h.querySelector('[data-go="evenings"]');bd.textContent='días';be.textContent='tardes';h.replaceChildren('Soy Alex. Me paso los ',bd,' encajando ilustraciones en una cuadrícula y las ',be,' dibujando fuera de ella.')}
 const chalk=new Image();chalk.src='prototype-img/cover/chalk.png';
 let intro=false,T=9,fast=1,lift=0,over=false,mark=0,look=[0,0],lean=[0,0],mine=false,stale=false,begun=false;let CELL=64,M=24,W,H,D,Y,CX,RX,RY,small,t=0,goal=0,v=0,held=false,used=false,boil=false,trace=0,raf=0,was=0,sx,sy,R;
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),ease=x=>{x=clamp(x);return x*x*(3-2*x)};
@@ -129,7 +129,7 @@ if(!still)setInterval(()=>{if(boil&&begun&&!raf&&!document.hidden&&scrollY<H)pai
   const set=(a,d,b,e,c)=>{bd.textContent=d;be.textContent=e;h.replaceChildren(a,bd,b,be,c)};
   const check=()=>{const lang=(root.lang||'').toLowerCase(),moved=root.className.includes('translated')||plain(h.textContent)!==EN;
    const want=moved&&(lang.startsWith('es')||(!lang||lang.startsWith('en'))&&(navigator.language||'').toLowerCase().startsWith('es'));
-   if(want&&!es){es=true;h.setAttribute('translate','no');set('Soy Alex. Paso los ','días',' encajando ilustraciones en una cuadrícula y las ','tardes',' dibujando fuera de ella.')}
+   if(want&&!es){es=true;h.setAttribute('translate','no');set('Soy Alex. Me paso los ','días',' encajando ilustraciones en una cuadrícula y las ','tardes',' dibujando fuera de ella.')}
    else if(es&&lang.startsWith('en')&&!root.className.includes('translated')){es=false;h.removeAttribute('translate');set('I\u2019m Alex. I spend my ','days',' fitting illustrations into a grid, and my ','evenings',' drawing outside it.')}};
   new MutationObserver(check).observe(h,{childList:true,subtree:true,characterData:true});
   new MutationObserver(check).observe(root,{attributes:true,attributeFilter:['lang','class']})}}
