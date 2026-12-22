@@ -16,22 +16,39 @@
   .text p{color:var(--color-text-inverse-secondary)}
   /* the site's own button, same as in Evenings (design-system-preview: btn-primary) */
   .btn{appearance:none;border:0;cursor:pointer;display:inline-flex;align-items:center;gap:var(--spacing-gap-xs);height:var(--sizing-action-md);padding:0 24px;border-radius:var(--radius-sm);background:var(--color-action-primary);color:var(--color-text-on-action)}
-  .btn:hover{background:var(--color-text-inverse);color:var(--color-background-inverse)}
+  /* the system's btn-secondary, with its inverse colours for the black page */
+  .btn-secondary{border:1px solid var(--color-text-inverse);background:none;color:var(--color-text-inverse)}
+  @media (hover:hover){.btn:hover{background:var(--color-text-inverse);color:var(--color-background-inverse)}.btn-secondary:hover{background:var(--color-border-inverse);color:var(--color-text-inverse)}}
+  .actions{display:flex;flex-wrap:wrap;gap:var(--spacing-gap-xs)}
+  .touch{display:none}
+  @media (hover:none) and (pointer:coarse){.touch{display:inline-flex}span.touch{display:inline}.mouse{display:none}}
+  /* a phone: the page is exactly what Safari leaves between its bars, and it does not scroll (lying down it is too low, so there it can) */
+  @media (hover:none) and (pointer:coarse) and (min-height:480px){
+    html:not(.long),html:not(.long) body{position:fixed;inset:0;overflow:hidden;overscroll-behavior:none;touch-action:none}
+    .stage{height:100svh;min-height:0;touch-action:none}
+    /* on the grid it is long and you scroll down it, so a finger on a food scrolls too, until you hold it */
+    .long .stage,.long .food{touch-action:pan-y}
+  }
+  .ingrid{display:none}.grid .drag{display:inline}.long .grid .drag{display:none}.long .grid .tap{display:inline}.grid .mouse,.grid span.touch{display:none}
   .cells{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity .4s}
   .cells path{fill:none;stroke:var(--color-decoration-sketch);stroke-width:1;opacity:.8}
+  .cells rect{fill:none;stroke:var(--color-text-inverse);stroke-width:2;visibility:hidden}
   .grid .cells{opacity:1}
-  .food{position:absolute;left:0;top:0;width:128px;height:128px;margin:-64px 0 0 -64px;cursor:grab;touch-action:none;will-change:transform;transform:scale(0)}
+  .food{position:absolute;left:0;top:0;width:128px;height:128px;margin:-64px 0 0 -64px;cursor:grab;touch-action:none;-webkit-touch-callout:none;will-change:transform;transform:scale(0)}
   .food.held{cursor:grabbing}
 </style>
 </head>
 <body>
 <main class="stage" id="stage">
-  <svg class="cells" aria-hidden="true"><path/></svg>
+  <svg class="cells" aria-hidden="true"><path/><rect id="mark"/></svg>
   <div class="text" id="text">
     <a class="utility-ui-label" id="back" href="days-evenings.html?world=evenings#food">&larr; (Evenings)</a>
     <h1 class="composition-title-heading-xl">65 foods, one square</h1>
-    <p class="composition-content-body">I drew them at Cabify, each one inside the same 64 × 64 px square. They never went to production. Grab one and throw it.</p>
-    <button class="btn utility-component-button" id="order" type="button">Put them on the grid</button>
+    <p class="composition-content-body">I drew them at Cabify, each one inside the same 64 × 64 px square. They never went to production. <span class="mouse">Grab one and throw it.</span><span class="touch">Throw one, or shake.</span><span class="ingrid drag">Drag one onto another and they swap.</span><span class="ingrid tap">Tap two and they swap, or hold one and drag it.</span></p>
+    <div class="actions">
+      <button class="btn utility-component-button" id="order" type="button">Put them on the grid</button>
+      <button class="btn btn-secondary utility-component-button touch" id="shake" type="button">Shake</button>
+    </div>
   </div>
 </main>
 <script>
@@ -40,14 +57,21 @@ const DIR = 'prototype-img/ev/food/';
 const FOODS = 'strawberry cherries apple tomato sliced-tomato watermelon red-pepper chilli prawn tuna-sushi sushi uramaki-2 uramaki popcorn-bucket glass-of-wine-4 wine-glasses gilda-1-0 gilda-2-0-2 pincho-potato-omelette-1 pincho-potato-omelette-2 hamburguer pizza-slice orange orange-sliced carrot croissant patty chicken-thight cup-smiling cup-of-tea juice-brick beer onion-4 glass-of-wine-5 banana lemon lemon-sliced cheese fried-egg boiled-egg garlic half-coco coco avocado gilda-2-0 xoriguer zuccini green-pepper lettuce salad-bowl glass-of-wine milk milk-2 cristal-water-bottle plastic-water-bottle blueberries baby-bottle mate cabify-water-bottle fries churros aubergine donut bitten-donut onion-3'.split(' ');
 const stage = document.getElementById('stage'), text = document.getElementById('text'), btn = document.getElementById('order'), path = document.querySelector('.cells path');
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
-let W, H, box, base, grid = false, raf = 0, front = 1, held = null, last = 0;
+let W, H, box, base, grid = false, raf = 0, front = 1, held = null, last = 0, age = 0;
 
 const items = FOODS.map((name, i) => {
   const el = new Image(); el.src = DIR + name + '.svg'; el.alt = ''; el.draggable = false; el.className = 'food'; stage.append(el);
-  return { el, i, k: .8 + ((i * 37) % 65) / 65 * .5, x: 0, y: 0, vx: 0, vy: 0, s: 0, a: 0, tilt: ((i * 23) % 33) - 16, to: null };
+  return { el, i, seat: i, k: .8 + ((i * 37) % 65) / 65 * .5, x: 0, y: 0, vx: 0, vy: 0, s: 0, a: 0, tilt: ((i * 23) % 33) - 16, to: null };
 });
 const shuffled = items.map((_, i) => (i * 28) % 65);   // 28 and 65 share no factor: every seat once, colours mixed
 
+const phone = matchMedia('(hover:none) and (pointer:coarse) and (max-width:767px)');
+function mode() {   // called whenever it turns into a grid or stops being one
+  stage.classList.toggle('grid', grid); picked = null; mark();
+  const y = scrollY; stage.style.height = ''; document.documentElement.classList.toggle('long', grid && phone.matches);
+  if (!grid && y) { scrollTo(0, 0); items.forEach(o => o.y -= y); }   // they stay where you were looking
+  btn.textContent = grid ? 'Mess them up' : 'Put them on the grid'; measure();
+}
 function measure() {
   W = stage.clientWidth; H = stage.clientHeight;
   box = { r: text.offsetLeft + text.offsetWidth + 8, b: text.offsetTop + text.offsetHeight + 16 };
@@ -68,22 +92,38 @@ function scatter() {   // seats spread evenly over the free page, a bit off so i
 }
 function gridSeats() {
   const pad = text.offsetLeft, free = H - box.b - pad; let cols = 13, cell = 0;
-  for (let c = 5; c <= 22; c++) { const s = Math.floor(Math.min((W - pad * 2) / c, free / Math.ceil(65 / c)) / 8) * 8; if (s > cell || (s === cell && W < 768)) { cell = s; cols = c; } }
-  const y0 = box.b + 8; let d = '';
-  items.forEach((o, i) => { const x = pad + (i % cols) * cell, y = y0 + Math.floor(i / cols) * cell; o.cell = cell - 16; o.to = [x + cell / 2, y + cell / 2]; d += `M${x + .5} ${y + .5}h${cell}v${cell}h${-cell}z`; });
-  path.setAttribute('d', d);
+  if (phone.matches) { cols = 5; cell = Math.floor((W - pad * 2) / 5 / 8) * 8; stage.style.height = box.b + 8 + 13 * cell + pad * 2 + 'px'; }   // 5 x 13 is exactly 65
+  else for (let c = 5; c <= 22; c++) { const s = Math.floor(Math.min((W - pad * 2) / c, free / Math.ceil(65 / c)) / 8) * 8; if (s > cell || (s === cell && W < 768)) { cell = s; cols = c; } }
+  G = { x: pad, y: box.b + 8, cols, cell, rows: Math.ceil(65 / cols) }; let d = '';
+  items.forEach(o => { const [x, y] = corner(o.seat); o.cell = cell - (W < 768 ? 8 : 16); o.to = [x + cell / 2, y + cell / 2]; d += `M${x + .5} ${y + .5}h${cell}v${cell}h${-cell}z`; });
+  path.setAttribute('d', d); mark();
+}
+// on the grid a food can only go to another square, and whatever was there takes its place
+let G, picked = null;
+const corner = n => [G.x + (n % G.cols) * G.cell, G.y + Math.floor(n / G.cols) * G.cell];
+const under = o => Math.min(64, Math.max(0, Math.min(G.rows - 1, Math.floor((o.y - G.y) / G.cell))) * G.cols + Math.max(0, Math.min(G.cols - 1, Math.floor((o.x - G.x) / G.cell))));
+const markEl = document.getElementById('mark');
+function mark(n) {   // the white square: where it will land
+  if (n === undefined) { markEl.style.visibility = ''; return; }
+  const [x, y] = corner(n); markEl.style.visibility = 'visible';
+  for (const [k, v] of Object.entries({ x: x + 1, y: y + 1, width: G.cell - 1, height: G.cell - 1 })) markEl.setAttribute(k, v);
+}
+function place(o, n) {
+  const other = items.find(q => q.seat === n); if (other !== o) { other.seat = o.seat; o.seat = n; }
+  [o, other].forEach(q => { const [x, y] = corner(q.seat); q.to = [x + G.cell / 2, y + G.cell / 2]; q.vx = q.vy = 0; if (calm.matches) { [q.x, q.y] = q.to; q.s = size(q) / 128; paint(q); } });
+  wake();
 }
 function arrange() {
-  measure(); grid ? gridSeats() : scatter();
-  stage.classList.toggle('grid', grid); btn.textContent = grid ? 'Mess them up' : 'Put them on the grid';
+  mode(); grid ? gridSeats() : scatter();
   if (calm.matches) { items.forEach(o => { [o.x, o.y] = o.to; o.vx = o.vy = 0; o.s = size(o) / 128; o.a = grid ? 0 : o.tilt; if (!grid) o.to = null; paint(o); }); return; }
   wake();
 }
 const paint = o => o.el.style.transform = `translate(${o.x.toFixed(1)}px,${o.y.toFixed(1)}px) rotate(${o.a.toFixed(1)}deg) scale(${o.s.toFixed(3)})`;
-const wake = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } };
+const wake = () => { age = 0; if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } };
 
 function tick(now) {
-  const dt = Math.min(2, (now - last) / 16.67); last = now; let busy = !!held;
+  const dt = Math.min(2, (now - last) / 16.67); last = now; age++; let busy = !!held;
+  if (held && grid && document.documentElement.classList.contains('long')) { const d = finger.y < 96 ? -8 : finger.y > innerHeight - 96 ? 8 : 0; if (d && held.far > 6) { scrollBy(0, d * dt); carry(held); } }
   for (const o of items) {
     if (o !== held) {
       if (o.to) {
@@ -92,7 +132,7 @@ function tick(now) {
         if (Math.hypot(dx, dy) < .4 && Math.hypot(o.vx, o.vy) < .1) { [o.x, o.y] = o.to; o.vx = o.vy = 0; if (!grid) o.to = null; }
       } else { const f = Math.pow(.965, dt); o.vx *= f; o.vy *= f; }
       o.x += o.vx * dt; o.y += o.vy * dt;
-      if (Math.hypot(o.vx, o.vy) > .04) busy = true; else if (!o.to) o.vx = o.vy = 0;
+      if (Math.hypot(o.vx, o.vy) > .04 || (o.to && (o.x !== o.to[0] || o.y !== o.to[1]))) busy = true; else if (!o.to) o.vx = o.vy = 0;
     }
     const s = size(o) / 128 * (o === held ? 1.15 : 1), a = grid ? 0 : o.tilt + Math.max(-24, Math.min(24, o.vx * 1.2));
     o.s += (s - o.s) * (1 - Math.pow(.85, dt)); o.a += (a - o.a) * (1 - Math.pow(.88, dt));
@@ -105,11 +145,11 @@ function tick(now) {
       const nx = dx / d, ny = dy / d, push = (min - d) * .12, rel = (p.vx - q.vx) * nx + (p.vy - q.vy) * ny, hit = rel > 0 ? rel * .5 : 0;
       if (p !== held) { p.x -= nx * push; p.y -= ny * push; p.vx -= nx * hit; p.vy -= ny * hit; }
       if (q !== held) { q.x += nx * push; q.y += ny * push; q.vx += nx * hit; q.vy += ny * hit; }
-      if (push > .1) busy = true;
+      if (push > .1 && age < 600) busy = true;   // a tight heap may never fit perfectly: ten seconds and it rests
     }
-    for (const o of items) { if (o === held || o.to) continue; const r = reach(o);
+    for (const o of items) { if (o === held) continue; const r = reach(o);
       const ox = box.r + r - o.x, oy = box.b + r - o.y;
-      if (ox > 0 && oy > 0) { busy = true; if (ox < oy && box.r + size(o) < W) { o.x += Math.min(ox, 12); o.vx = Math.abs(o.vx) * .6; } else { o.y += Math.min(oy, 12); o.vy = Math.abs(o.vy) * .6; } }
+      if (!o.to && ox > 0 && oy > 0) { busy = true; if (ox < oy && box.r + size(o) < W) { o.x += Math.min(ox, 12); o.vx = Math.abs(o.vx) * .6; } else { o.y += Math.min(oy, 12); o.vy = Math.abs(o.vy) * .6; } }
       // the edges of the page come last, so nothing ever ends a frame outside
       if (o.x < r) { o.x = r; o.vx = Math.abs(o.vx) * .85; } if (o.x > W - r) { o.x = W - r; o.vx = -Math.abs(o.vx) * .85; }
       if (o.y < r) { o.y = r; o.vy = Math.abs(o.vy) * .85; } if (o.y > H - r) { o.y = H - r; o.vy = -Math.abs(o.vy) * .85; }
@@ -118,25 +158,86 @@ function tick(now) {
   items.forEach(paint); raf = busy ? requestAnimationFrame(tick) : 0;
 }
 
+let finger = { x: 0, y: 0 }, wait = null;
+function lift(o, e) {
+  held = o; o.id = e.pointerId; o.el.setPointerCapture(e.pointerId); o.el.classList.add('held'); o.el.style.zIndex = ++front;
+  const r = stage.getBoundingClientRect(); o.gx = e.clientX - r.left - o.x; o.gy = e.clientY - r.top - o.y; o.t = e.timeStamp; o.vx = o.vy = 0; if (!grid) o.to = null; o.sx = o.x; o.sy = o.y; o.far = 0; wake();
+}
+const cancelWait = () => { if (wait) { clearTimeout(wait.timer); wait = null; } };
+function follow(o) {   // under the finger, and never outside its area
+  const r = stage.getBoundingClientRect(), m = grid ? G.cell / 2 : reach(o),
+    [x0, x1, y0, y1] = grid ? [G.x, G.x + G.cols * G.cell, G.y, G.y + G.rows * G.cell] : [0, W, 0, H];
+  return [Math.max(x0 + m, Math.min(x1 - m, finger.x - r.left - o.gx)), Math.max(y0 + m, Math.min(y1 - m, finger.y - r.top - o.gy))];
+}
+function carry(o) {
+  [o.x, o.y] = follow(o); o.far = Math.max(o.far, Math.hypot(o.x - o.sx, o.y - o.sy)); if (o.far > 6) { picked = null; mark(under(o)); }
+}
 stage.addEventListener('pointerdown', e => {
-  const o = items.find(o => o.el === e.target); if (!o || held || e.button) return;
-  e.preventDefault(); held = o; o.id = e.pointerId; o.el.setPointerCapture(e.pointerId); o.el.classList.add('held'); o.el.style.zIndex = ++front;
-  const r = stage.getBoundingClientRect(); o.gx = e.clientX - r.left - o.x; o.gy = e.clientY - r.top - o.y; o.t = e.timeStamp; o.vx = o.vy = 0; if (!grid) o.to = null; wake();
+  const o = items.find(o => o.el === e.target); if (!o || held || wait || e.button) return;
+  finger = { x: e.clientX, y: e.clientY };
+  if (grid && phone.matches) {   // a quick swipe scrolls, a tap picks, and holding for a moment lifts it
+    wait = { o, id: e.pointerId, x: e.clientX, y: e.clientY, timer: setTimeout(() => { wait = null; lift(o, e); }, 240) }; return;
+  }
+  e.preventDefault(); lift(o, e);
 });
 stage.addEventListener('pointermove', e => {
-  if (!held || e.pointerId !== held.id) return; const o = held, r = stage.getBoundingClientRect();
-  const m = reach(o), x = Math.max(m, Math.min(W - m, e.clientX - r.left - o.gx)), y = Math.max(m, Math.min(H - m, e.clientY - r.top - o.gy)), dt = Math.max(4, e.timeStamp - o.t) / 16.67;
+  if (wait && e.pointerId === wait.id && Math.hypot(e.clientX - wait.x, e.clientY - wait.y) > 8) cancelWait();
+  if (!held || e.pointerId !== held.id) return; const o = held; finger = { x: e.clientX, y: e.clientY };
+  if (grid) { carry(o); return; }
+  const [x, y] = follow(o), dt = Math.max(4, e.timeStamp - o.t) / 16.67;
   o.vx = o.vx * .5 + (x - o.x) / dt * .5; o.vy = o.vy * .5 + (y - o.y) / dt * .5; o.x = x; o.y = y; o.t = e.timeStamp;
 });
+function tap(o) {   // tap one, then another, and they swap
+  if (picked && picked !== o) { place(picked, o.seat); picked = null; mark(); }
+  else if (picked) { picked = null; mark(); } else { picked = o; mark(o.seat); }
+}
 const drop = e => {
+  if (wait && e.pointerId === wait.id) { const o = wait.o; cancelWait(); if (e.type === 'pointerup') tap(o); return; }
   if (!held || e.pointerId !== held.id) return; const o = held; held = null; o.el.classList.remove('held');
+  if (grid) {   // dropped on a square, or only tapped
+    if (o.far > 6) { mark(); place(o, e.type === 'pointercancel' ? o.seat : under(o)); }
+    else tap(o);
+    o.vx = o.vy = 0; wake(); return;
+  }
   if (calm.matches || e.timeStamp - o.t > 80) o.vx = o.vy = 0;
   const v = Math.hypot(o.vx, o.vy); if (v > 40) { o.vx *= 40 / v; o.vy *= 40 / v; } wake();
 };
+// Safari can still tug at a page that does not scroll: not while it all fits
+stage.addEventListener('touchmove', e => { if ((held || !document.documentElement.classList.contains('long') && stage.offsetHeight <= innerHeight) && e.cancelable) e.preventDefault(); }, { passive: false });
+stage.addEventListener('contextmenu', e => { if (coarse.matches && e.target.className.includes?.('food')) e.preventDefault(); });   // holding a food lifts it, no image menu
 stage.addEventListener('pointerup', drop); stage.addEventListener('pointercancel', drop);
 // back through history returns to the exact spot in Evenings
 document.getElementById('back').addEventListener('click', e => { if (/days-evenings|\/$|index/.test(document.referrer) && history.length > 1) { e.preventDefault(); history.back(); } });
 btn.addEventListener('click', () => { grid = !grid; arrange(); });
+
+// phones: shake the phone and everything flies. The button does the same for anyone who can't or won't shake it,
+// and on an iPhone that first tap is also when Safari asks for permission to feel the movement
+function shake(ax, ay) {   // ax, ay: the jolt, in px per frame. The food stays behind, like things in a box
+  if (grid) { grid = false; mode(); }
+  items.forEach(o => { if (o === held) return; o.to = null; const k = .6 + Math.random() * .8;
+    o.vx += ax * k + (Math.random() - .5) * 32; o.vy += ay * k + (Math.random() - .5) * 32;
+    const v = Math.hypot(o.vx, o.vy); if (v > 40) { o.vx *= 40 / v; o.vy *= 40 / v; } });
+  wake();
+}
+const slow = { x: 0, y: 0 }; let hits = 0, hitAt = 0;
+function feel(e) {
+  const m = e.accelerationIncludingGravity; if (!m || m.x === null) return;
+  slow.x += (m.x - slow.x) * .1; slow.y += (m.y - slow.y) * .1;   // gravity is the part that hardly changes: take it out
+  const x = m.x - slow.x, y = m.y - slow.y, now = e.timeStamp;
+  if (Math.hypot(x, y) < 9 || now - hitAt < 80) return;
+  hits = now - hitAt < 600 ? hits + 1 : 1; hitAt = now;
+  if (hits > 1) shake(-x * 1.4, y * 1.4);   // one bump is walking or putting the phone down; two in a row is a shake
+}
+const coarse = matchMedia('(pointer:coarse)');
+function listen() { if (calm.matches) return; removeEventListener('devicemotion', feel); addEventListener('devicemotion', feel); }
+if (coarse.matches) listen();   // Android feels it straight away; an iPhone sends nothing until the Shake button gets a yes
+const ask = window.DeviceMotionEvent && DeviceMotionEvent.requestPermission;
+document.getElementById('shake').addEventListener('click', async () => {
+  if (ask && !calm.matches) try { if (await DeviceMotionEvent.requestPermission() === 'granted') listen(); } catch (e) {}
+  if (calm.matches) { if (grid) grid = false; arrange(); return; }
+  const t = Math.random() * 6.28, x = Math.cos(t) * 30, y = Math.sin(t) * 30;   // to and fro, like a hand would
+  [1, -1.6, 1.3].forEach((k, n) => setTimeout(() => shake(x * k, y * k), n * 140));
+});
 let w0 = innerWidth, rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (innerWidth === w0 && matchMedia('(pointer:coarse)').matches) return; w0 = innerWidth; arrange(); }, 150); });
 Promise.all([document.fonts.ready, ...items.map(o => o.el.decode().catch(() => {}))]).then(() => { measure(); items.forEach(o => { o.x = W / 2; o.y = H / 2; }); arrange(); });
 </script>
