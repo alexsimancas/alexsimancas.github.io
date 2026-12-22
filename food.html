@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>65 foods, one square · Alex Simancas</title>
+<link rel="stylesheet" href="design-system-tokens.css">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{background:var(--color-background-inverse);color-scheme:dark}
+  body{background:var(--color-background-inverse);color:var(--color-text-inverse);font-family:var(--font-family-sans);-webkit-font-smoothing:antialiased}
+  a{color:inherit;text-decoration:none}a:hover{text-decoration:underline}
+  .stage{position:relative;height:100svh;min-height:640px;overflow:hidden;user-select:none;-webkit-user-select:none}
+  .text{position:absolute;left:var(--spacing-padding-layout-default);top:var(--spacing-padding-layout-default);display:grid;gap:var(--spacing-gap-sm);justify-items:start;max-width:min(520px,calc(100% - 2 * var(--spacing-padding-layout-default)))}
+  .text h1{margin-top:var(--spacing-gap-xs)}
+  .text p{color:var(--color-text-inverse-secondary)}
+  /* the site's own button, same as in Evenings (design-system-preview: btn-primary) */
+  .btn{appearance:none;border:0;cursor:pointer;display:inline-flex;align-items:center;gap:var(--spacing-gap-xs);height:var(--sizing-action-md);padding:0 24px;border-radius:var(--radius-sm);background:var(--color-action-primary);color:var(--color-text-on-action)}
+  .btn:hover{background:var(--color-text-inverse);color:var(--color-background-inverse)}
+  .cells{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity .4s}
+  .cells path{fill:none;stroke:var(--color-decoration-sketch);stroke-width:1;opacity:.8}
+  .grid .cells{opacity:1}
+  .food{position:absolute;left:0;top:0;width:128px;height:128px;margin:-64px 0 0 -64px;cursor:grab;touch-action:none;will-change:transform;transform:scale(0)}
+  .food.held{cursor:grabbing}
+</style>
+</head>
+<body>
+<main class="stage" id="stage">
+  <svg class="cells" aria-hidden="true"><path/></svg>
+  <div class="text" id="text">
+    <a class="utility-ui-label" id="back" href="days-evenings.html?world=evenings#food">&larr; (Evenings)</a>
+    <h1 class="composition-title-heading-xl">65 foods, one square</h1>
+    <p class="composition-content-body">I drew them at Cabify, each one inside the same 64 × 64 px square. They never went to production. Grab one and throw it.</p>
+    <button class="btn utility-component-button" id="order" type="button">Put them on the grid</button>
+  </div>
+</main>
+<script>
+const DIR = 'prototype-img/ev/food/';
+// by colour, so the grid reads as a set
+const FOODS = 'strawberry cherries apple tomato sliced-tomato watermelon red-pepper chilli prawn tuna-sushi sushi uramaki-2 uramaki popcorn-bucket glass-of-wine-4 wine-glasses gilda-1-0 gilda-2-0-2 pincho-potato-omelette-1 pincho-potato-omelette-2 hamburguer pizza-slice orange orange-sliced carrot croissant patty chicken-thight cup-smiling cup-of-tea juice-brick beer onion-4 glass-of-wine-5 banana lemon lemon-sliced cheese fried-egg boiled-egg garlic half-coco coco avocado gilda-2-0 xoriguer zuccini green-pepper lettuce salad-bowl glass-of-wine milk milk-2 cristal-water-bottle plastic-water-bottle blueberries baby-bottle mate cabify-water-bottle fries churros aubergine donut bitten-donut onion-3'.split(' ');
+const stage = document.getElementById('stage'), text = document.getElementById('text'), btn = document.getElementById('order'), path = document.querySelector('.cells path');
+const calm = matchMedia('(prefers-reduced-motion:reduce)');
+let W, H, box, base, grid = false, raf = 0, front = 1, held = null, last = 0;
+
+const items = FOODS.map((name, i) => {
+  const el = new Image(); el.src = DIR + name + '.svg'; el.alt = ''; el.draggable = false; el.className = 'food'; stage.append(el);
+  return { el, i, k: .8 + ((i * 37) % 65) / 65 * .5, x: 0, y: 0, vx: 0, vy: 0, s: 0, a: 0, tilt: ((i * 23) % 33) - 16, to: null };
+});
+const shuffled = items.map((_, i) => (i * 28) % 65);   // 28 and 65 share no factor: every seat once, colours mixed
+
+function measure() {
+  W = stage.clientWidth; H = stage.clientHeight;
+  box = { r: text.offsetLeft + text.offsetWidth + 8, b: text.offsetTop + text.offsetHeight + 16 };
+  base = Math.max(40, Math.min(112, Math.sqrt((W * H - box.r * box.b) * .5 / 65)));
+}
+const size = o => grid ? o.cell : base * o.k;
+const reach = o => size(o) * .57 * (o === held ? 1.15 : 1);   // from its centre to its furthest tip: they sit turned, so a bit more than half
+
+function scatter() {   // seats spread evenly over the free page, a bit off so it looks thrown
+  let step = Math.sqrt((W * H - box.r * box.b) / 65), seats = [];
+  for (; step > 16; step *= .98) {
+    seats = [];
+    const c = Math.floor(W / step), r = Math.floor(H / step), sx = W / c, sy = H / r;
+    for (let y = 0; y < r; y++) for (let x = 0; x < c; x++) { const px = (x + .5) * sx, py = (y + .5) * sy; if (px > box.r + base / 3 || py > box.b + base / 3) seats.push([px, py]); }
+    if (seats.length >= 65) break;
+  }
+  items.forEach((o, i) => { const s = seats[Math.floor(shuffled[i] * seats.length / 65)], j = step * .14; const r = reach(o); o.to = [Math.max(r, Math.min(W - r, s[0] + Math.sin(i * 7.3) * j)), Math.max(r, Math.min(H - r, s[1] + Math.cos(i * 4.1) * j))]; });
+}
+function gridSeats() {
+  const pad = text.offsetLeft, free = H - box.b - pad; let cols = 13, cell = 0;
+  for (let c = 5; c <= 22; c++) { const s = Math.floor(Math.min((W - pad * 2) / c, free / Math.ceil(65 / c)) / 8) * 8; if (s > cell || (s === cell && W < 768)) { cell = s; cols = c; } }
+  const y0 = box.b + 8; let d = '';
+  items.forEach((o, i) => { const x = pad + (i % cols) * cell, y = y0 + Math.floor(i / cols) * cell; o.cell = cell - 16; o.to = [x + cell / 2, y + cell / 2]; d += `M${x + .5} ${y + .5}h${cell}v${cell}h${-cell}z`; });
+  path.setAttribute('d', d);
+}
+function arrange() {
+  measure(); grid ? gridSeats() : scatter();
+  stage.classList.toggle('grid', grid); btn.textContent = grid ? 'Mess them up' : 'Put them on the grid';
+  if (calm.matches) { items.forEach(o => { [o.x, o.y] = o.to; o.vx = o.vy = 0; o.s = size(o) / 128; o.a = grid ? 0 : o.tilt; if (!grid) o.to = null; paint(o); }); return; }
+  wake();
+}
+const paint = o => o.el.style.transform = `translate(${o.x.toFixed(1)}px,${o.y.toFixed(1)}px) rotate(${o.a.toFixed(1)}deg) scale(${o.s.toFixed(3)})`;
+const wake = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } };
+
+function tick(now) {
+  const dt = Math.min(2, (now - last) / 16.67); last = now; let busy = !!held;
+  for (const o of items) {
+    if (o !== held) {
+      if (o.to) {
+        const dx = o.to[0] - o.x, dy = o.to[1] - o.y;
+        o.vx = (o.vx + dx * .03 * dt) * Math.pow(.78, dt); o.vy = (o.vy + dy * .03 * dt) * Math.pow(.78, dt);
+        if (Math.hypot(dx, dy) < .4 && Math.hypot(o.vx, o.vy) < .1) { [o.x, o.y] = o.to; o.vx = o.vy = 0; if (!grid) o.to = null; }
+      } else { const f = Math.pow(.965, dt); o.vx *= f; o.vy *= f; }
+      o.x += o.vx * dt; o.y += o.vy * dt;
+      if (Math.hypot(o.vx, o.vy) > .04) busy = true; else if (!o.to) o.vx = o.vy = 0;
+    }
+    const s = size(o) / 128 * (o === held ? 1.15 : 1), a = grid ? 0 : o.tilt + Math.max(-24, Math.min(24, o.vx * 1.2));
+    o.s += (s - o.s) * (1 - Math.pow(.85, dt)); o.a += (a - o.a) * (1 - Math.pow(.88, dt));
+    if (Math.abs(s - o.s) > .002 || Math.abs(a - o.a) > .1) busy = true;
+  }
+  if (!grid) {   // they bump into each other, the edges and the text
+    for (let i = 0; i < 65; i++) for (let j = i + 1; j < 65; j++) {
+      const p = items[i], q = items[j]; if (p.to || q.to) continue;
+      const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy) || 1, min = (size(p) + size(q)) * .4; if (d >= min) continue;
+      const nx = dx / d, ny = dy / d, push = (min - d) * .12, rel = (p.vx - q.vx) * nx + (p.vy - q.vy) * ny, hit = rel > 0 ? rel * .5 : 0;
+      if (p !== held) { p.x -= nx * push; p.y -= ny * push; p.vx -= nx * hit; p.vy -= ny * hit; }
+      if (q !== held) { q.x += nx * push; q.y += ny * push; q.vx += nx * hit; q.vy += ny * hit; }
+      if (push > .1) busy = true;
+    }
+    for (const o of items) { if (o === held || o.to) continue; const r = reach(o);
+      const ox = box.r + r - o.x, oy = box.b + r - o.y;
+      if (ox > 0 && oy > 0) { busy = true; if (ox < oy && box.r + size(o) < W) { o.x += Math.min(ox, 12); o.vx = Math.abs(o.vx) * .6; } else { o.y += Math.min(oy, 12); o.vy = Math.abs(o.vy) * .6; } }
+      // the edges of the page come last, so nothing ever ends a frame outside
+      if (o.x < r) { o.x = r; o.vx = Math.abs(o.vx) * .85; } if (o.x > W - r) { o.x = W - r; o.vx = -Math.abs(o.vx) * .85; }
+      if (o.y < r) { o.y = r; o.vy = Math.abs(o.vy) * .85; } if (o.y > H - r) { o.y = H - r; o.vy = -Math.abs(o.vy) * .85; }
+    }
+  }
+  items.forEach(paint); raf = busy ? requestAnimationFrame(tick) : 0;
+}
+
+stage.addEventListener('pointerdown', e => {
+  const o = items.find(o => o.el === e.target); if (!o || held || e.button) return;
+  e.preventDefault(); held = o; o.id = e.pointerId; o.el.setPointerCapture(e.pointerId); o.el.classList.add('held'); o.el.style.zIndex = ++front;
+  const r = stage.getBoundingClientRect(); o.gx = e.clientX - r.left - o.x; o.gy = e.clientY - r.top - o.y; o.t = e.timeStamp; o.vx = o.vy = 0; if (!grid) o.to = null; wake();
+});
+stage.addEventListener('pointermove', e => {
+  if (!held || e.pointerId !== held.id) return; const o = held, r = stage.getBoundingClientRect();
+  const m = reach(o), x = Math.max(m, Math.min(W - m, e.clientX - r.left - o.gx)), y = Math.max(m, Math.min(H - m, e.clientY - r.top - o.gy)), dt = Math.max(4, e.timeStamp - o.t) / 16.67;
+  o.vx = o.vx * .5 + (x - o.x) / dt * .5; o.vy = o.vy * .5 + (y - o.y) / dt * .5; o.x = x; o.y = y; o.t = e.timeStamp;
+});
+const drop = e => {
+  if (!held || e.pointerId !== held.id) return; const o = held; held = null; o.el.classList.remove('held');
+  if (calm.matches || e.timeStamp - o.t > 80) o.vx = o.vy = 0;
+  const v = Math.hypot(o.vx, o.vy); if (v > 40) { o.vx *= 40 / v; o.vy *= 40 / v; } wake();
+};
+stage.addEventListener('pointerup', drop); stage.addEventListener('pointercancel', drop);
+// back through history returns to the exact spot in Evenings
+document.getElementById('back').addEventListener('click', e => { if (/days-evenings|\/$|index/.test(document.referrer) && history.length > 1) { e.preventDefault(); history.back(); } });
+btn.addEventListener('click', () => { grid = !grid; arrange(); });
+let w0 = innerWidth, rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (innerWidth === w0 && matchMedia('(pointer:coarse)').matches) return; w0 = innerWidth; arrange(); }, 150); });
+Promise.all([document.fonts.ready, ...items.map(o => o.el.decode().catch(() => {}))]).then(() => { measure(); items.forEach(o => { o.x = W / 2; o.y = H / 2; }); arrange(); });
+</script>
+</body>
+</html>

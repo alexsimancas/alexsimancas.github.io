@@ -473,6 +473,20 @@
   /* Evenings: order and sizes */
   .card .shot.cover{--line:inherit}   /* the sun cover (header.cover) uses --line for its horizon: keep the cards' thin frame */
   .inked .cards .card.wide{margin-top:0;position:relative}
+  /* the food pack, last in Brands: a long, low picture on the page's own black, with its text beside it */
+  .cards .card.strip{grid-column:1 / -1;scroll-margin-top:96px}
+  .cards .card.strip .shot{aspect-ratio:5/2 !important;padding:0}
+  .cards .card.strip .shot img{width:100%;height:100%;object-fit:cover;border-radius:0}
+  .cards:has(> .card.strip) .card:not(.strip,.tall) .shot{aspect-ratio:4/3;flex:none}   /* the two above keep the size they had */
+  .cards:has(> .card.strip) .card.big{grid-row:auto}
+  @media (min-width:768px){
+    .cards .card.strip{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:1fr auto auto;column-gap:var(--layout-grid-gutter);row-gap:8px;margin-top:var(--spacing-padding-layout-default)}
+    .cards .card.strip .shot{grid-column:1 / span 7;grid-row:1 / -1;width:100%;min-width:0;align-self:start}
+    .cards .card.strip > :not(.shot){grid-column:8 / -1}
+    .cards .card.strip .card-meta{align-self:end}
+    .cards .card.strip .more{justify-self:start}
+  }
+  @media (max-width:767px){.cards .card.strip .shot{aspect-ratio:2/1 !important}}
   @media (min-width:768px){
     /* nothing taller than the screen: title + piece + its text always fit in one view */
     .cards .card .shot{max-height:calc(100vh - 264px);min-height:0 !important}
@@ -839,6 +853,12 @@ status: reviewed
         <div class="card-meta"><h4 class="composition-title-heading-lg">Cabify water packaging</h4><span class="label">(Concept · not produced)</span></div>
         <p class="composition-content-body">The Cabify brand, grown up, opening the doors of the city. A carton proposal that never went to production.</p>
       </article>
+      <article class="card strip" id="food">
+        <a class="shot cover" href="food.html" tabindex="-1" aria-hidden="true"><img src="prototype-img/ev/food/cover.jpg?v=2" alt="" loading="lazy"></a>
+        <div class="card-meta"><h4 class="composition-title-heading-lg">65 foods, one square</h4><span class="label">(Not produced)</span></div>
+        <p class="composition-content-body">Fruit, tapas, sushi and a few drinks, drawn for Cabify. Open it and throw them around.</p>
+        <a class="more" href="food.html" aria-label="See project: 65 foods, one square">See project <span aria-hidden="true">&rarr;</span></a>
+      </article>
     </div>
   </section>
 
@@ -978,11 +998,9 @@ function buildMotion() {
   ScrollTrigger.getAll().forEach(t => t.kill(true)); strip = null;
   const root = document.querySelector(`[data-world-root="${body.dataset.world}"]`);
 
-  // Evenings previews: they come in as a gate arch and open out to the rounded rectangle as you scroll
+  // Evenings previews: they grow a little as you scroll, always with the same small corners (no arch: Alex, 22 Dec)
   root.querySelectorAll('.card .shot').forEach(sh => {
-    gsap.fromTo(sh, { borderRadius: '50% 50% 16px 16px / 36% 36% 16px 16px', scale: 0.92 },
-      { borderRadius: '16px 16px 16px 16px / 16px 16px 16px 16px', scale: 1, ease: 'none',
-        scrollTrigger: { trigger: sh, start: 'top 95%', end: 'center 55%', scrub: 0.6 } });
+    gsap.fromTo(sh, { scale: 0.92 }, { scale: 1, ease: 'none', scrollTrigger: { trigger: sh, start: 'top 95%', end: 'center 55%', scrub: 0.6 } });
   });
   root.querySelectorAll('.shot').forEach(el => {
     if (el.closest('.dtrack') || el.closest('.card')) return;
@@ -1579,7 +1597,7 @@ buildMotion();
 // base 8: every Evenings frame gets a height that is a multiple of 8
 (() => {
   const snap = shot => { shot.style.height = ''; const h = shot.offsetHeight; if (h) shot.style.height = Math.round(h / 8) * 8 + 'px'; };
-  // when a frame changes height (an image arrives), the scroll effects are measured again, or the arches stop opening before they finish
+  // when a frame changes height (an image arrives), the scroll effects are measured again, or the frames stop growing before they finish
   let again; const remeasure = () => { clearTimeout(again); again = setTimeout(() => { if (window.ScrollTrigger) ScrollTrigger.refresh(); }, 250); };
   const ro = new ResizeObserver(es => requestAnimationFrame(() => { es.forEach(e => e.target.querySelectorAll(':scope > .shot').forEach(snap)); remeasure(); }));   // next frame, so changing sizes never loops
   document.querySelectorAll('.cards .card').forEach(c => ro.observe(c));
