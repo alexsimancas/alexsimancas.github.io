@@ -75,7 +75,7 @@ function paint(){const alt=at(t)[2];let [x,y]=target();sx=x;sy=y;R=(SMALL()+(BIG
  if(!intro&&document.body.dataset.world!==w){mine=true;applyWorld(w);mine=false;stale=true}
  sun.setAttribute('aria-valuenow',Math.round(t*100));sun.setAttribute('aria-valuetext',time.textContent)}
 function frame(now){const dt=was?now-was:16.7,n=clamp(Math.round(dt/16.7),1,30);was=now;
- if(T<END){T+=Math.min(dt,50)/1000*fast;if(T>=SHOW)root.classList.remove('opening');if(intro&&T>=LAND)intro=false;if(T>=END)words(false)}
+ if(T<END){T+=Math.min(dt,50)/1000*fast;if(T>=SHOW)root.classList.remove('opening');if(intro&&T>=LAND)intro=false;if(T>=END){words(false);root.classList.remove('arriving')}}
  if(!held&&goal>DAY&&goal<1)goal=goal>.46?1:DAY;
  for(let i=0;i<n;i++){if(held)t+=(goal-t)*.45;else{v=(v+(goal-t)*.02)*.78;t=clamp(t+v)}}
  const up=!still&&(over||held)?1:0;lift+=(up-lift)*(1-.82**n);if(Math.abs(up-lift)<.004)lift=up;const near=(v,to,k,e)=>Math.abs(to-v)<e?to:v+(to-v)*(1-k**n),on=!still&&(over||held||Math.abs(goal-t)>.01)?1:0;mark=near(mark,on,.86,.01);const to=over||held?look:[0,0];lean=lean.map((v,i)=>near(v,to[i],.85,.002));
@@ -83,7 +83,7 @@ function frame(now){const dt=was?now-was:16.7,n=clamp(Math.round(dt/16.7),1,30);
 // the scroll effects of the new world are rebuilt once the sun is still
 const settle=()=>{if(stale&&!held){stale=false;buildMotion()}};
 function set(u){goal=clamp(u);if(still){t=goal;paint();settle()}else if(!raf)raf=requestAnimationFrame(frame)}
-const land=()=>{if(T>=END)return;intro=false;T=Math.max(T,LAND);root.classList.remove('opening')};
+const land=()=>{if(T>=END)return;intro=false;T=Math.max(T,LAND);root.classList.remove('opening','arriving')};
 const use=()=>{used=true;land();cover.classList.add('used')};
 // nobody has to wait: any key, wheel or touch hurries the way in
 for(const e of ['wheel','keydown','pointerdown','touchstart'])addEventListener(e,()=>{if(intro)fast=3.5},{passive:true});
@@ -110,7 +110,7 @@ cover.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{u
 // the page calls this whenever the world changes somewhere else (switch, gate, links), so the sun always agrees with it
 window.sunCover={show(world){if(mine)return;const to=world==='evenings'?1:DAY;size();v=0;stale=false;
  // the page's head decides if there is a way in (class "opening"): only when somebody arrives, not when they come back
- if(!begun&&to===DAY&&root.classList.contains('opening')){intro=true;T=-.25;fast=1;t=goal=DAY;words(true);paint();const go=()=>{if(intro&&!raf)raf=requestAnimationFrame(frame)};chalk.complete?go():(chalk.addEventListener('load',go),setTimeout(go,900))}else{root.classList.remove('opening');if(T<END){T=9;words(false)}intro=false;held=false;t=goal=to;paint()}begun=true}};
+ if(!begun&&to===DAY&&root.classList.contains('opening')){intro=true;T=-.25;fast=1;t=goal=DAY;words(true);paint();const go=()=>{if(intro&&!raf)raf=requestAnimationFrame(frame)};chalk.complete?go():(chalk.addEventListener('load',go),setTimeout(go,900))}else{root.classList.remove('opening','arriving');if(T<END){T=9;words(false)}intro=false;held=false;t=goal=to;paint()}begun=true}};
 chalk.onload=()=>{if(begun){sketch();paint()}};
 new IntersectionObserver(([e])=>document.body.classList.toggle('at-cover',e.intersectionRatio>.35),{threshold:[0,.35,.5,1]}).observe(cover);
 let rw=innerWidth,rh=innerHeight;addEventListener('resize',()=>{if(rw>=280&&innerWidth===rw&&small&&Math.abs(innerHeight-rh)<80)return;rw=innerWidth;rh=innerHeight;size();if(begun)paint()});

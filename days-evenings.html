@@ -10,7 +10,7 @@
 <link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js">
 <link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js">
 <link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js">
-<link rel="preload" as="script" href="portada-sol.js?v=23">
+<link rel="preload" as="script" href="portada-sol.js?v=24">
 <script>
 // the way in of the cover (portada-sol.js): whenever somebody arrives at the top from outside, and on reload. Moving around the site doesn't repeat it
 (() => { try {
@@ -21,14 +21,18 @@
     // links inside the site (the name, Days, Evenings) carry ?world=, so they never replay it; only reloading does
     || (type !== 'reload' && new URLSearchParams(location.search).has('world')) || new URLSearchParams(location.search).get('world') === 'evenings' || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
   localStorage.setItem('world', 'days');
-  document.documentElement.classList.add('opening');
+  document.documentElement.classList.add('opening', 'arriving');
   // only a safety net if the scripts never arrive: a first visit on a phone can take a while to download them
-  setTimeout(() => { if (!window.sunCover) document.documentElement.classList.remove('opening'); }, 15000);
+  setTimeout(() => { if (!window.sunCover) document.documentElement.classList.remove('opening', 'arriving'); }, 15000);
 } catch (e) {} })();
 </script>
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
   html,body{overflow-x:clip}
+  /* the way in: Days waits until the sun has finished, and the page doesn't scroll meanwhile */
+  html.arriving{overflow:hidden}
+  html.arriving [data-world-root="days"]{opacity:0;pointer-events:none}
+  [data-world-root="days"]{transition:opacity .6s}
   @media (pointer:fine){html,body{overscroll-behavior-x:none}}   /* mouse and trackpad only: on a phone the edge swipe back must keep working */
   body{--bg:var(--color-background-default);--fg:var(--color-text-primary);--fg2:var(--color-text-secondary);--line:var(--color-border-subtle);
        background:var(--bg);color:var(--fg);font-family:var(--font-family-sans);-webkit-font-smoothing:antialiased}
@@ -178,7 +182,7 @@
   .gate.open .leaf.l{transform:translateX(-280px)}
   .gate.open .leaf.r{transform:translateX(280px)}
   @media (max-width:767px){.ev-hero{height:auto;padding-top:var(--spacing-padding-layout-default);padding-bottom:var(--spacing-padding-layout-default)}}   /* phone: no full empty screen around the Evenings title */
-  @media (max-width:767px){.ev-hero{gap:var(--spacing-gap-lg);padding-top:var(--spacing-padding-layout-spacious)}.ev-hero .gate,.ev-hero .ev-title{grid-area:auto}.ev-hero .gate{width:84%;justify-self:center}.gate.open .leaf{opacity:1}.gate.open .leaf.l{transform:translateX(-10%)}.gate.open .leaf.r{transform:translateX(10%)}}   /* phone: the whole gate, open and smaller, above the title, instead of two dark slivers at the edges. The computer is untouched */
+  @media (max-width:767px){.ev-hero{padding-top:var(--spacing-padding-layout-spacious)}.ev-hero .gate{display:none}}   /* phone: the door opens on Come in and Evenings comes out of it, so the title stands alone. The computer is untouched */
   .gate.open path{--off:0}
   .ev-title{grid-area:1/1;position:relative;z-index:2;display:grid;justify-items:center;gap:var(--spacing-gap-sm);text-align:center}
   .ev-title p{color:var(--fg2)}
@@ -458,7 +462,7 @@
     .dstick::-webkit-scrollbar{display:none}
     .dtrack{flex-direction:row;width:max-content;gap:var(--spacing-gap-md);padding:0 var(--spacing-padding-layout-compact);transform:none !important}
     .dtrack .project{width:86vw;scroll-snap-align:start;scroll-margin-left:var(--spacing-padding-layout-compact)}
-    .dcount{position:static;margin:var(--spacing-gap-md) var(--spacing-padding-layout-compact) 0}
+    .dcount{position:static;margin:var(--spacing-gap-md) var(--spacing-padding-layout-compact) 0}.dcount button{display:none}   /* the finger slides them; the arrows sat under the switch */
     /* Evenings cards: title, then the small label */
     .card-meta{flex-direction:column;align-items:flex-start;gap:8px}
     /* gallery: every image fits the screen width */
@@ -937,7 +941,7 @@ status: reviewed
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
-<script src="portada-sol.js?v=23"></script>
+<script src="portada-sol.js?v=24"></script>
 <script>
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 // the tattoo stencil draws itself while you scroll through its section
@@ -1504,6 +1508,25 @@ function openGate(world, again) {
   document.body.appendChild(veil);
   gsap.set(leaves, { autoAlpha: 0 });
   const tl = gsap.timeline({ defaults: { ease: 'power3.inOut' } });
+  if (innerWidth < 768) {
+    // phone: night falls, the two halves swing out to the sides, and Evenings is there behind them
+    tl.to('#door > :not(.gate)', { autoAlpha: 0, y: -8, duration: .25, ease: 'power2.out' }, 0)
+      .fromTo(veil, { backgroundColor: 'rgba(17,17,17,0)', '--fg': '#111111' }, { backgroundColor: 'rgba(17,17,17,1)', '--fg': '#ffffff', duration: .5, ease: 'power2.inOut' }, 0)
+      .to(clones[0], { xPercent: -75, duration: 1.2 }, .4)
+      .to(clones[1], { xPercent: 75, duration: 1.2 }, .4)
+      .add(() => {
+        applyWorld(world); buildMotion();
+        gsap.set('.ev-title > *', { autoAlpha: 0, y: 16 });
+        const y = document.querySelector('.ev-hero').getBoundingClientRect().top + scrollY;
+        lenis ? lenis.scrollTo(y, { immediate: true, force: true }) : scrollTo(0, y);
+        ScrollTrigger.update();
+      }, .5)
+      .to(veil, { backgroundColor: 'rgba(17,17,17,0)', duration: .5, ease: 'none' }, .9)
+      .to('.ev-title > *', { autoAlpha: 1, y: 0, duration: .6, ease: 'power3.out', stagger: .08 }, 1)
+      .to(clones, { opacity: 0, duration: .4, ease: 'none' }, 1.2)
+      .add(() => { veil.remove(); gsap.set([leaves, '#door > *'], { clearProps: 'all' }); passing = false; gateDrawn = false; }, 1.7);
+    return;
+  }
   tl.to('#door > :not(.gate)', { autoAlpha: 0, y: -8, duration: .25, ease: 'power2.out' }, 0)
     .fromTo(veil, { backgroundColor: 'rgba(17,17,17,0)', '--fg': '#111111' }, { backgroundColor: 'rgba(17,17,17,1)', '--fg': '#ffffff', duration: .6, ease: 'power2.inOut' }, 0)
     .add(() => {
