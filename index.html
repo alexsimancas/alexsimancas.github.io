@@ -1548,24 +1548,28 @@ function goTo(world, e, toTop) {
   const swap = () => { applyWorld(world); if (toTop) (lenis ? lenis.scrollTo(0, { immediate: true }) : scrollTo(0, 0)); buildMotion(); };
   if (!hasGsap) { swap(); return; }
   if (e && e.currentTarget && e.currentTarget.closest && e.currentTarget.closest('#door')) { openGate(world); return; }
+  // the switch moves to the side you chose straight away, before the page changes
+  document.querySelectorAll('.switch [data-go]').forEach(b => b.setAttribute('aria-checked', b.dataset.go === world));
+  { const th = document.querySelector('.switch .thumb'); th.style.setProperty('--p', world === 'evenings' ? 1 : 0); setTimeout(() => th.style.removeProperty('--p'), 1200); }
   const x = e && e.clientX ? e.clientX : innerWidth / 2, y = e && e.clientY ? e.clientY : innerHeight / 2;
   const cover = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) / 20 + 1;
   gsap.set(portal, { x, y, scale: 0, opacity: 1 });
   gsap.timeline()
-    .to(portal, { scale: cover, duration: .55, ease: 'power3.in' })
+    .to(portal, { scale: cover, duration: .35, ease: 'power2.in' })
     .add(swap)
-    .to(portal, { opacity: 0, duration: .45, ease: 'power2.out' });
+    .to(portal, { opacity: 0, duration: .3, ease: 'power2.out' });
 }
 document.querySelectorAll('[data-go]').forEach(b => b.closest('.cover') || b.addEventListener('click', e => goTo(b.dataset.go, e, b.hasAttribute('data-top'))));
 // drag the ball from the sun to the moon (or back); past halfway it changes world
 (() => {
   const sw = document.querySelector('.switch'), th = sw.querySelector('.thumb');
-  let x0 = null, p0 = 0, moved = false, p = 0;
-  sw.addEventListener('pointerdown', e => { x0 = e.clientX; p0 = body.dataset.world === 'evenings' ? 1 : 0; moved = false; });
+  let x0 = null, p0 = 0, moved = false, p = 0, lastX = 0;
+  sw.addEventListener('pointerdown', e => { x0 = lastX = e.clientX; p0 = body.dataset.world === 'evenings' ? 1 : 0; moved = false; });
   sw.addEventListener('pointermove', e => {
     if (x0 === null) return;
-    const dx = e.clientX - x0;
-    if (!moved && Math.abs(dx) < 4) return;
+    const dx = e.clientX - x0; lastX = e.clientX;
+    // a finger always wobbles a little: under 12px it is still a tap, not a drag
+    if (!moved && Math.abs(dx) < (e.pointerType === 'mouse' ? 4 : 12)) return;
     if (!moved) { moved = true; sw.setPointerCapture(e.pointerId); sw.classList.add('dragging'); }
     p = Math.min(1, Math.max(0, p0 + dx / 64)); th.style.setProperty('--p', p);
   });
@@ -1573,7 +1577,9 @@ document.querySelectorAll('[data-go]').forEach(b => b.closest('.cover') || b.add
     if (x0 === null) return; x0 = null;
     if (!moved) return;
     sw.classList.remove('dragging');
-    const next = p > .5 ? 'evenings' : 'days';
+    // a short slide counts as a tap on the side where the finger is
+    const r = sw.getBoundingClientRect();
+    const next = Math.abs(p - p0) < .25 ? (lastX > r.left + r.width / 2 ? 'evenings' : 'days') : p > .5 ? 'evenings' : 'days';
     th.style.setProperty('--p', next === 'evenings' ? 1 : 0);
     setTimeout(() => th.style.removeProperty('--p'), 2000);
     if (next !== body.dataset.world) goTo(next);
