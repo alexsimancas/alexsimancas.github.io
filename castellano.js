@@ -152,6 +152,7 @@
     // names of the gallery images: "Doechii, image 1 of 7: The cover. Open it bigger"
     const g = k.match(/^(.+?), image (\d+) of (\d+): (.+?)(\. Open it bigger)?$/);
     if (g) { const say = x => tr(x) || tr(x + '.') || x; return `${say(g[1])}, imagen ${g[2]} de ${g[3]}: ${say(g[4])}`.replace(/\.$/, '') + (g[5] ? '. Ábrela más grande' : ''); }
+    if (k.endsWith('. Open it bigger')) return k.replace(/\. Open it bigger$/, '. Ábrela más grande');
     return m && SAY[m[2]] ? `${m[1]}, ${SAY[m[2]]}` : null;
   };
   // the cover sentence is written whole in Spanish by portada-sol.js
