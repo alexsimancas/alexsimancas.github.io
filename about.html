@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>About · Alex Simancas</title>
-<link rel="stylesheet" href="design-system-tokens.css">
+<link rel="stylesheet" href="design-system-tokens.css?v=2">
 <style>
   /* About: film of the signature first, small photo next to it. */
   *{box-sizing:border-box;margin:0;padding:0}
@@ -92,12 +92,13 @@
 </head>
 <body data-world="days">
 
+<a class="skip utility-component-button" href="#main">Skip to content</a>
 <header class="top label">
   <a href="days-evenings.html?world=days">Alex Simancas</a>
   <nav aria-label="Main"><a href="about.html" aria-current="page">(About me)</a><a href="contact.html">(Contact)</a></nav>
 </header>
 
-<main>
+<main id="main" tabindex="-1">
   <div class="g intro">
     <div class="hello">
       <div class="head"><p class="label">(About me)</p><h1 class="composition-title-hero">Hi, I'm Alex.</h1></div>
@@ -196,5 +197,6 @@ const fit = () => { const cs = getComputedStyle(big.parentElement), room = big.p
   big.style.fontSize = '100px'; big.style.fontSize = 100 * room / (big.getBoundingClientRect().width + 5.5) + 'px'; };
 fit(); addEventListener('resize', fit);
 </script>
+<script src="deslizar.js?v=1" data-back="days-evenings.html"></script>
 </body>
 </html>

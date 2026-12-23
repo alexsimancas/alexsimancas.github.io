@@ -24,6 +24,10 @@
     'Based in': 'Vivo en',
     '(Close)': '(Cerrar)',
     'Close gallery': 'Cerrar galería',
+    'Zoom in': 'Ampliar',
+    'Skip to content': 'Saltar al contenido',
+    'Worlds': 'Mundos',
+    'The gate to Evenings': 'La puerta de las tardes',
     'Choose a world': 'Elige un mundo',
     'Time of day: move the sun to change between Days and Evenings': 'Hora del día: mueve el sol para cambiar entre Días y Tardes',
     // cover
@@ -114,6 +118,7 @@
     'See it bigger, with notes': 'Verlo más grande, con notas',
     'See it bigger': 'Verlo más grande',
     'Turn it round to see the whole story. Drag it any way, or use the arrow keys.': 'Gíralo para ver toda la historia. Arrástralo en cualquier dirección o usa las flechas del teclado.',
+    'Tap it to see it bigger and turn it round.': 'Tócalo para verlo más grande y girarlo.',
     'The Cabify gem opens like a door onto the city': 'La gema de Cabify se abre como una puerta a la ciudad',
     'People meeting round the gem': 'Gente que se encuentra alrededor de la gema',
     'Livelier characters with exaggerated shapes: long arms, big hands, big shoes': 'Personajes con más vida y formas exageradas: brazos largos, manos grandes, zapatos grandes',
@@ -144,6 +149,9 @@
     if (!k) return null;
     if (Object.prototype.hasOwnProperty.call(T, k)) return T[k];
     const m = k.match(/^(\d{1,2}:\d{2}), (.+)$/);
+    // names of the gallery images: "Doechii, image 1 of 7: The cover. Open it bigger"
+    const g = k.match(/^(.+?), image (\d+) of (\d+): (.+?)(\. Open it bigger)?$/);
+    if (g) { const say = x => tr(x) || tr(x + '.') || x; return `${say(g[1])}, imagen ${g[2]} de ${g[3]}: ${say(g[4])}`.replace(/\.$/, '') + (g[5] ? '. Ábrela más grande' : ''); }
     return m && SAY[m[2]] ? `${m[1]}, ${SAY[m[2]]}` : null;
   };
   // the cover sentence is written whole in Spanish by portada-sol.js

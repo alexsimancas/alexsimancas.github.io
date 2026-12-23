@@ -118,3 +118,13 @@
   outline-offset: var(--spacing-focus-offset);
   border-radius: var(--radius-sm);
 }
+
+/* Skip link: the primary button, out of sight until the keyboard reaches it */
+.skip {
+  position: fixed; left: 16px; top: 16px; z-index: 100;
+  display: inline-flex; align-items: center; height: var(--sizing-action-md); padding: 0 var(--spacing-gap-md);
+  border-radius: var(--radius-sm); background: var(--color-action-primary); color: var(--color-text-on-action); text-decoration: none;
+}
+.skip:not(:focus) { clip-path: inset(50%); pointer-events: none; }
+.skip:focus-visible { outline-color: currentColor; outline-offset: -6px; border-radius: var(--radius-sm); }
+main:focus, [role="main"]:focus { outline: none; }   /* only a landing place for the skip link */

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Illustrations on the same 8 px grid as the app · Alex Simancas</title>
-<link rel="stylesheet" href="design-system-tokens.css">
+<link rel="stylesheet" href="design-system-tokens.css?v=2">
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
   html,body{overflow-x:clip}
@@ -94,7 +94,7 @@
     .js .options.in .live{scale:1 1}
     .js .options .chosen .live{stroke:currentColor}
     .js .options.in .chosen .live{stroke:#D40000;transition-delay:var(--d,0s),1.4s}
-    .spin{transform-box:fill-box;transform-origin:center;animation:spin 1s linear infinite}
+    .spin{transform-box:fill-box;transform-origin:center;animation:spin 1s linear 5}
     @keyframes spin{to{rotate:360deg}}
   }
   /* case-motion */
@@ -104,13 +104,15 @@
   @media (max-width:767px){.board{padding:16px}}
 
   .corner a{display:inline-block;padding:4px 0;margin:-4px 0}   /* touch area of 24px, same look */
+  @media (max-width:767px){.corner a,.next a{display:inline-block;padding:16px 8px;margin:-16px -8px}}   /* phone: 44px or more for the finger, same look */
 </style>
-<link rel="stylesheet" href="casos-movil.css?v=1">
+<link rel="stylesheet" href="casos-movil.css?v=2">
 </head>
 <body>
+<a class="skip utility-component-button" href="#main">Skip to content</a>
 <nav class="corner" aria-label="Site"><a href="days-evenings.html#work">&larr; (Days)</a><a href="app.html">(Next: Transit app) &rarr;</a></nav>
 
-<main>
+<main id="main" tabindex="-1">
   <span class="label">(Design System · 2025)</span>
   <h1 class="composition-title-hero">No more custom sizes</h1>
   <p class="lead composition-title-heading-lg">I moved about 640 wide illustrations, one by one, to a single grid that sits on the same 8&nbsp;px grid as the app. Teams stopped asking for custom sizes.</p>
@@ -228,7 +230,7 @@
   .swipe-back.ready{border-color:var(--red);color:var(--red)}
 </style>
 <script>
-// swipe right (trackpad or finger) to go back to the list of projects
+// swipe right on a trackpad to go back to the list of projects (fingers: deslizar.js)
 (() => {
   const href = document.querySelector('.corner a').getAttribute('href');
   const tip = document.createElement('div'); tip.className = 'swipe-back'; tip.setAttribute('aria-hidden', 'true'); tip.textContent = '←';
@@ -239,26 +241,16 @@
   const go = () => { if (gone) return; gone = true;
     const ref = document.referrer, home = !ref || /(days-evenings(\.html)?|index(\.html)?|\/)$/.test(new URL(ref, location.href).pathname);
     if (home && history.length > 1) history.back(); else location.href = href; };
-  const sideways = el => { for (; el instanceof Element && el !== document.body; el = el.parentElement) { const o = getComputedStyle(el).overflowX; if ((o === 'auto' || o === 'scroll') && el.scrollWidth > el.clientWidth + 1) return true; } return false; };
   addEventListener('wheel', e => {
     if (gone || Math.abs(e.deltaX) <= Math.abs(e.deltaY) * 1.5) return;
     pull = Math.max(0, pull - e.deltaX); show(pull / NEED);
     clearTimeout(t); t = setTimeout(() => { if (pull >= NEED) go(); else { pull = 0; show(0); } }, 180);
   }, { passive: true });
-  let x0 = null, y0 = 0, dx = 0;
-  // from the very edge the phone does its own swipe back; inside a row that scrolls sideways the finger is for that row
-  addEventListener('touchstart', e => { const t0 = e.touches[0]; dx = 0; x0 = t0.clientX < 24 || sideways(e.target) ? null : t0.clientX; y0 = t0.clientY; }, { passive: true });
-  addEventListener('touchmove', e => {
-    if (x0 === null) return;
-    dx = e.touches[0].clientX - x0; const dy = e.touches[0].clientY - y0;
-    if (Math.abs(dy) > Math.abs(dx)) { x0 = null; show(0); return; }
-    show(dx / NEED);
-  }, { passive: true });
-  addEventListener('touchend', () => { if (x0 !== null && dx >= NEED) go(); else show(0); x0 = null; });
   addEventListener('pageshow', () => { gone = false; pull = 0; show(0); });
 })();
 </script>
-<script src="casos-movil.js?v=1"></script>
+<script src="casos-movil.js?v=2"></script>
 <script src="volver.js?v=3"></script>
+<script src="deslizar.js?v=1" data-back="days-evenings.html#work"></script>
 </body>
 </html>

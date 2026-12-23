@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>A transit pass app, from paper to screen · Alex Simancas</title>
-<link rel="stylesheet" href="design-system-tokens.css">
+<link rel="stylesheet" href="design-system-tokens.css?v=2">
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
   html,body{overflow-x:clip}
@@ -105,7 +105,7 @@
     .js .options.in .live{scale:1 1}
     .js .options .chosen .live{stroke:currentColor}
     .js .options.in .chosen .live{stroke:#D40000;transition-delay:var(--d,0s),1.4s}
-    .spin{transform-box:fill-box;transform-origin:center;animation:spin 1s linear infinite}
+    .spin{transform-box:fill-box;transform-origin:center;animation:spin 1s linear 5}
     @keyframes spin{to{rotate:360deg}}
   }
   /* case-motion */
@@ -132,7 +132,7 @@
   .wipe input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize}
   .wipe:has(input:focus-visible) .line::after{outline:2px solid var(--color-state-focus);outline-offset:4px}
   @keyframes wipe{0%,12%{--x:92%}44%,56%{--x:8%}88%,100%{--x:92%}}
-  @media (prefers-reduced-motion:no-preference){.cmp:not(.touched) .wipe{animation:wipe 6s cubic-bezier(.6,0,.4,1) infinite;animation-delay:var(--delay)}}
+  @media (prefers-reduced-motion:no-preference){.cmp:not(.touched) .wipe{animation:wipe 5s cubic-bezier(.6,0,.4,1);animation-delay:var(--delay)}}
   .cmp figcaption{font:400 var(--font-size-xs)/var(--font-line-height-xs) var(--font-family-mono);letter-spacing:.04em;text-transform:uppercase;color:var(--fg2);max-width:185px}
   .finals .phone,.compare .phone{border-radius:13%/6%;box-shadow:0 1px 2px rgba(17,17,17,.12),0 16px 32px -16px rgba(17,17,17,.3)}
   @media (max-width:767px){
@@ -145,7 +145,7 @@
   /* same rule as every case: content starts at the board padding on the left */
   .proto{display:grid;grid-template-columns:auto 1fr;align-items:center;justify-items:start;gap:40px}
   .proto .pbar{flex-direction:column;align-items:flex-start;gap:16px}
-  @media (max-width:767px){.proto{grid-template-columns:1fr;gap:16px}.proto .pbar{order:-1}}
+  @media (max-width:767px){.proto{grid-template-columns:minmax(0,1fr);gap:16px}.proto .pbar{order:-1}}
   .device{position:relative;width:auto;height:min(560px,calc(100vh - 160px));aspect-ratio:724/1568;border-radius:44px;overflow:hidden;background:#fff;box-shadow:0 0 0 1px var(--line),0 24px 48px -24px rgba(17,17,17,.25)}
   .device img{position:absolute;inset:0;width:100%;height:100%;display:block;transition:opacity .25s}
   .device img.out{opacity:0}
@@ -156,8 +156,8 @@
   .live{width:12px;height:12px;border-radius:50%;background:#D40000;flex:none}
   .tap{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:3px solid #D40000;pointer-events:none}
   @media (prefers-reduced-motion:no-preference){
-    .tap{animation:tap 1.4s ease-out infinite}
-    .live{animation:live 1.4s ease-in-out infinite}
+    .tap{animation:tap 1.4s ease-out 3}
+    .live{animation:live 1.4s ease-in-out 3}
   }
   @keyframes tap{0%{scale:.6;opacity:1}100%{scale:1.6;opacity:0}}
   @keyframes live{50%{opacity:.3}}
@@ -168,6 +168,7 @@
   .tg:focus-visible{outline:2px solid var(--color-state-focus);outline-offset:2px}
   .hot:focus-visible{outline:2px solid var(--color-state-focus);outline-offset:2px}
   .pbar{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;font:400 var(--font-size-xs)/var(--font-line-height-xs) var(--font-family-mono);letter-spacing:.04em;text-transform:uppercase;color:var(--fg2)}
+  @media (max-width:767px){.pbar button{min-height:40px}}
   .pbar button{background:none;border:0;padding:8px;margin:-8px;font:inherit;letter-spacing:inherit;text-transform:inherit;color:var(--fg);text-decoration:underline;text-underline-offset:6px;text-decoration-color:var(--red)}
   @media (max-width:767px){.device{width:280px;height:auto;border-radius:38px}}
   .steps3{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--layout-grid-gutter)}
@@ -183,7 +184,7 @@
     .steps3{grid-template-columns:1fr 1fr 1fr;gap:8px}.phone{border-radius:16px}.steps3 figcaption{font-size:11px;line-height:16px;letter-spacing:0}
   }
   .search{background:#fff;border:1px solid var(--fg);border-radius:var(--radius-sm);height:56px;display:flex;align-items:center;gap:12px;padding:0 16px;font:400 18px var(--font-family-sans)}
-  .search .caret{width:2px;height:24px;background:var(--red);animation:blink 1s steps(1) infinite}
+  .search .caret{width:2px;height:24px;background:var(--red);animation:blink 1s steps(1) 5}
   @keyframes blink{50%{opacity:0}}
   .results{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:16px}
   .res{background:#fff;border:1px solid var(--line);border-radius:var(--radius-sm);padding:12px;display:grid;gap:8px}
@@ -193,12 +194,14 @@
   .res .tag{font:400 12px var(--font-family-mono);text-transform:uppercase;letter-spacing:.04em;color:var(--red)}
   @media (max-width:767px){.results{grid-template-columns:1fr}}
   .corner a{display:inline-block;padding:4px 0;margin:-4px 0}   /* touch area of 24px, same look */
+  @media (max-width:767px){.corner a,.next a{display:inline-block;padding:16px 8px;margin:-16px -8px}}   /* phone: 44px or more for the finger, same look */
 </style>
-<link rel="stylesheet" href="casos-movil.css?v=1">
+<link rel="stylesheet" href="casos-movil.css?v=2">
 </head>
 <body>
+<a class="skip utility-component-button" href="#main">Skip to content</a>
 <nav class="corner" aria-label="Site"><a href="days-evenings.html#work">&larr; (Days)</a><a href="accessibility.html">(Next: Accessibility) &rarr;</a></nav>
-<main>
+<main id="main" tabindex="-1">
   <span class="label">(Solo project · 2025)</span>
   <h1 class="composition-title-hero">A transit pass app, from paper to screen</h1>
   <p class="lead composition-title-heading-lg">Check your pass, top it up and pay in three steps. I started every screen on paper and took it to the final design.</p>
@@ -372,7 +375,7 @@
   .swipe-back.ready{border-color:var(--red);color:var(--red)}
 </style>
 <script>
-// swipe right (trackpad or finger) to go back to the list of projects
+// swipe right on a trackpad to go back to the list of projects (fingers: deslizar.js)
 (() => {
   const href = document.querySelector('.corner a').getAttribute('href');
   const tip = document.createElement('div'); tip.className = 'swipe-back'; tip.setAttribute('aria-hidden', 'true'); tip.textContent = '←';
@@ -383,26 +386,16 @@
   const go = () => { if (gone) return; gone = true;
     const ref = document.referrer, home = !ref || /(days-evenings(\.html)?|index(\.html)?|\/)$/.test(new URL(ref, location.href).pathname);
     if (home && history.length > 1) history.back(); else location.href = href; };
-  const sideways = el => { for (; el instanceof Element && el !== document.body; el = el.parentElement) { const o = getComputedStyle(el).overflowX; if ((o === 'auto' || o === 'scroll') && el.scrollWidth > el.clientWidth + 1) return true; } return false; };
   addEventListener('wheel', e => {
     if (gone || Math.abs(e.deltaX) <= Math.abs(e.deltaY) * 1.5) return;
     pull = Math.max(0, pull - e.deltaX); show(pull / NEED);
     clearTimeout(t); t = setTimeout(() => { if (pull >= NEED) go(); else { pull = 0; show(0); } }, 180);
   }, { passive: true });
-  let x0 = null, y0 = 0, dx = 0;
-  // from the very edge the phone does its own swipe back; inside a row that scrolls sideways the finger is for that row
-  addEventListener('touchstart', e => { const t0 = e.touches[0]; dx = 0; x0 = t0.clientX < 24 || sideways(e.target) ? null : t0.clientX; y0 = t0.clientY; }, { passive: true });
-  addEventListener('touchmove', e => {
-    if (x0 === null) return;
-    dx = e.touches[0].clientX - x0; const dy = e.touches[0].clientY - y0;
-    if (Math.abs(dy) > Math.abs(dx)) { x0 = null; show(0); return; }
-    show(dx / NEED);
-  }, { passive: true });
-  addEventListener('touchend', () => { if (x0 !== null && dx >= NEED) go(); else show(0); x0 = null; });
   addEventListener('pageshow', () => { gone = false; pull = 0; show(0); });
 })();
 </script>
-<script src="casos-movil.js?v=1"></script>
+<script src="casos-movil.js?v=2"></script>
 <script src="volver.js?v=3"></script>
+<script src="deslizar.js?v=1" data-back="days-evenings.html#work"></script>
 </body>
 </html>

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Contact · Alex Simancas</title>
-<link rel="stylesheet" href="design-system-tokens.css">
+<link rel="stylesheet" href="design-system-tokens.css?v=2">
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
   html,body{overflow-x:clip}
@@ -39,6 +39,7 @@
   .field{display:grid;gap:8px}
   .field label,legend{font:500 var(--font-size-sm)/var(--font-line-height-sm) var(--font-family-sans)}
   .field input,.field textarea{font:400 var(--font-size-md)/var(--font-line-height-md) var(--font-family-sans);color:inherit;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:8px 0;width:100%;resize:vertical}
+  .req{font-weight:400;color:var(--fg2)}
   .field textarea{min-height:112px}
   .field ::placeholder{color:var(--fg2);opacity:1}
   .field input:focus,.field textarea:focus{outline:0;border-bottom-color:var(--mark);box-shadow:0 1px 0 var(--mark)}
@@ -82,12 +83,13 @@
 </head>
 <body data-world="days">
 
+<a class="skip utility-component-button" href="#main">Skip to content</a>
 <header class="top label">
   <a href="days-evenings.html?world=days">Alex Simancas</a>
   <nav aria-label="Main"><a href="about.html">(About me)</a><a href="contact.html" aria-current="page">(Contact)</a></nav>
 </header>
 
-<main>
+<main id="main" tabindex="-1">
   <div class="ask">
     <h1 class="composition-title-hero">Is this for my <button class="w" type="button" data-w="days" aria-pressed="true">days</button> or my <button class="w" type="button" data-w="evenings" aria-pressed="false">evenings</button>?</h1>
     <p class="direct composition-content-lead">Tell me what you have in mind, or find me here:</p>
@@ -96,7 +98,7 @@
   </div>
 
   <form id="form">
-    <div class="field"><label for="n">Your name</label><input id="n" name="name" autocomplete="name" required></div>
+    <div class="field"><label for="n">Your name <span class="req">(required)</span></label><input id="n" name="name" autocomplete="name" required></div>
     <fieldset><legend>What is it about?</legend>
       <div class="opts">
         <label><input type="radio" name="about" value="Product design" data-w="days" checked>Product design</label>
@@ -104,7 +106,7 @@
         <label><input type="radio" name="about" value="Hello">Just saying hi</label>
       </div>
     </fieldset>
-    <div class="field"><label for="m">Your message</label><textarea id="m" name="message" rows="3" required></textarea></div>
+    <div class="field"><label for="m">Your message <span class="req">(required)</span></label><textarea id="m" name="message" rows="3" required></textarea></div>
     <div class="go"><button class="send" type="submit">Write the email</button>
       <p class="composition-content-body">Your mail app opens with the message written. You press send.</p></div>
   </form>
@@ -145,5 +147,6 @@ const fit = () => { const cs = getComputedStyle(big.parentElement), room = big.p
   big.style.fontSize = '100px'; const r = document.createRange(); r.selectNodeContents(big); big.style.fontSize = 100 * room / (r.getBoundingClientRect().width + 5.5) + 'px'; };
 fit(); addEventListener('resize', fit);
 </script>
+<script src="deslizar.js?v=1" data-back="days-evenings.html"></script>
 </body>
 </html>

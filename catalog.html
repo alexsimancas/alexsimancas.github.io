@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Every Cabify icon and illustration, one search away · Alex Simancas</title>
-<link rel="stylesheet" href="design-system-tokens.css">
+<link rel="stylesheet" href="design-system-tokens.css?v=2">
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
   html,body{overflow-x:clip}
@@ -34,13 +34,13 @@
   .hero-spark{filter:drop-shadow(0 0 1.5px #fff);transform-origin:86.3% 23.7%}
   @media (prefers-reduced-motion:no-preference){
     .hero-base{animation:hero-base .6s ease-out .2s both}
-    .hero-hand{animation:hero-in .9s cubic-bezier(.2,.8,.3,1.15) .3s both,hero-float 2.4s ease-in-out 1.2s infinite alternate}
-    .hero-spark{animation:hero-spark 4.8s ease-in-out 1.2s infinite both}
+    .hero-hand{animation:hero-in .9s cubic-bezier(.2,.8,.3,1.15) .3s both,hero-float 1.8s ease-in-out 1.2s 2 alternate}
+    .hero-spark{animation:hero-spark 3.6s ease-in-out 1.2s both}
   }
   @keyframes hero-base{from{opacity:0;transform:translateY(5%)}}
   @keyframes hero-in{from{opacity:0;transform:translate(14%,18%)}}
   @keyframes hero-float{to{transform:translateY(-2.2%)}}
-  @keyframes hero-spark{0%,10%{opacity:0;transform:scale(.4) rotate(0deg)}45%,60%{opacity:1;transform:scale(1.1) rotate(15deg)}90%,100%{opacity:0;transform:scale(.4) rotate(30deg)}}
+  @keyframes hero-spark{0%,10%{opacity:0;transform:scale(.4) rotate(0deg)}45%,60%{opacity:1;transform:scale(1.1) rotate(15deg)}90%,100%{opacity:1;transform:none}}
   @media (min-width:1200px){main .lead{max-width:720px}}
   @media (max-width:1199px){.hero-art{display:none}}
   .lead{max-width:880px;margin-top:var(--spacing-padding-layout-default)}
@@ -151,7 +151,7 @@
     .js .options.in .live{scale:1 1}
     .js .options .chosen .live{stroke:currentColor}
     .js .options.in .chosen .live{stroke:#D40000;transition-delay:var(--d,0s),1.4s}
-    .spin{transform-box:fill-box;transform-origin:center;animation:spin 1s linear infinite}
+    .spin{transform-box:fill-box;transform-origin:center;animation:spin 1s linear 5}
     @keyframes spin{to{rotate:360deg}}
   }
   /* case-motion */
@@ -180,7 +180,7 @@
     .steps3{grid-template-columns:1fr 1fr 1fr;gap:8px}.phone{border-radius:16px}
   }
   .search{background:#fff;border:1px solid var(--fg);border-radius:var(--radius-sm);height:56px;display:flex;align-items:center;gap:12px;padding:0 16px;font:400 18px var(--font-family-sans)}
-  .search .caret{width:2px;height:24px;background:var(--red);animation:blink 1s steps(1) infinite}
+  .search .caret{width:2px;height:24px;background:var(--red);animation:blink 1s steps(1) 5}
   @keyframes blink{50%{opacity:0}}
   .results{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:16px}
   .res{background:#fff;border:1px solid var(--line);border-radius:var(--radius-sm);padding:12px;display:grid;gap:8px}
@@ -190,6 +190,7 @@
   .res .tag{font:400 12px var(--font-family-mono);text-transform:uppercase;letter-spacing:.04em;color:var(--red)}
   @media (max-width:767px){.results{grid-template-columns:1fr;gap:8px}.res{grid-template-columns:96px 1fr;column-gap:12px;row-gap:4px;align-items:start}.res .ph{grid-row:1 / span 3}}
   .corner a{display:inline-block;padding:4px 0;margin:-4px 0}   /* touch area of 24px, same look */
+  @media (max-width:767px){.corner a,.next a{display:inline-block;padding:16px 8px;margin:-16px -8px}}   /* phone: 44px or more for the finger, same look */
 </style>
 <style>
   @media (prefers-reduced-motion:no-preference){
@@ -197,11 +198,12 @@
     .js .in .stag > *{opacity:1;translate:0 0}
   }
 </style>
-<link rel="stylesheet" href="casos-movil.css?v=1">
+<link rel="stylesheet" href="casos-movil.css?v=2">
 </head>
 <body>
+<a class="skip utility-component-button" href="#main">Skip to content</a>
 <nav class="corner" aria-label="Site"><a href="days-evenings.html#work">&larr; (Days)</a><a href="grid.html">(Next: Illustration grid) &rarr;</a></nav>
-<main>
+<main id="main" tabindex="-1">
   <span class="label">(Design System · 2026)</span>
   <div class="hero-art" aria-hidden="true"><img class="hero-base" src="prototype-img/catalog-home/home-hero-base.svg" alt=""><span class="hero-hand"><img src="prototype-img/catalog-home/home-hero-hand.svg" alt=""><img class="hero-spark" src="prototype-img/catalog-home/home-hero-spark.svg" alt=""></span></div>
   <h1 class="composition-title-hero">Every Cabify icon and illustration, one search away</h1>
@@ -327,7 +329,7 @@
   .swipe-back.ready{border-color:var(--red);color:var(--red)}
 </style>
 <script>
-// swipe right (trackpad or finger) to go back to the list of projects
+// swipe right on a trackpad to go back to the list of projects (fingers: deslizar.js)
 (() => {
   const href = document.querySelector('.corner a').getAttribute('href');
   const tip = document.createElement('div'); tip.className = 'swipe-back'; tip.setAttribute('aria-hidden', 'true'); tip.textContent = '←';
@@ -338,22 +340,11 @@
   const go = () => { if (gone) return; gone = true;
     const ref = document.referrer, home = !ref || /(days-evenings(\.html)?|index(\.html)?|\/)$/.test(new URL(ref, location.href).pathname);
     if (home && history.length > 1) history.back(); else location.href = href; };
-  const sideways = el => { for (; el instanceof Element && el !== document.body; el = el.parentElement) { const o = getComputedStyle(el).overflowX; if ((o === 'auto' || o === 'scroll') && el.scrollWidth > el.clientWidth + 1) return true; } return false; };
   addEventListener('wheel', e => {
     if (gone || Math.abs(e.deltaX) <= Math.abs(e.deltaY) * 1.5) return;
     pull = Math.max(0, pull - e.deltaX); show(pull / NEED);
     clearTimeout(t); t = setTimeout(() => { if (pull >= NEED) go(); else { pull = 0; show(0); } }, 180);
   }, { passive: true });
-  let x0 = null, y0 = 0, dx = 0;
-  // from the very edge the phone does its own swipe back; inside a row that scrolls sideways the finger is for that row
-  addEventListener('touchstart', e => { const t0 = e.touches[0]; dx = 0; x0 = t0.clientX < 24 || sideways(e.target) ? null : t0.clientX; y0 = t0.clientY; }, { passive: true });
-  addEventListener('touchmove', e => {
-    if (x0 === null) return;
-    dx = e.touches[0].clientX - x0; const dy = e.touches[0].clientY - y0;
-    if (Math.abs(dy) > Math.abs(dx)) { x0 = null; show(0); return; }
-    show(dx / NEED);
-  }, { passive: true });
-  addEventListener('touchend', () => { if (x0 !== null && dx >= NEED) go(); else show(0); x0 = null; });
   addEventListener('pageshow', () => { gone = false; pull = 0; show(0); });
 })();
 </script>
@@ -370,8 +361,9 @@
   d.addEventListener('click',()=>d.close());
 })();
 </script>
-<script src="casos-movil.js?v=1"></script>
+<script src="casos-movil.js?v=2"></script>
 <script src="volver.js?v=3"></script>
+<script src="deslizar.js?v=1" data-back="days-evenings.html#work"></script>
 <script>
 // the new home: opening a point shows its screenshot; closing them all goes back to the home
 (() => {

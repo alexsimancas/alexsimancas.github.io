@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>65 foods, one square · Alex Simancas</title>
-<link rel="stylesheet" href="design-system-tokens.css">
+<link rel="stylesheet" href="design-system-tokens.css?v=2">
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
   html{background:var(--color-background-inverse);color-scheme:dark}
@@ -17,6 +17,8 @@
   /* the site's own button, same as in Evenings (design-system-preview: btn-primary) */
   .btn{appearance:none;border:0;cursor:pointer;display:inline-flex;align-items:center;gap:var(--spacing-gap-xs);height:var(--sizing-action-md);padding:0 24px;border-radius:var(--radius-sm);background:var(--color-action-primary);color:var(--color-text-on-action)}
   @media (hover:hover){.btn:hover{background:var(--color-text-inverse);color:var(--color-background-inverse)}}
+  #back{display:inline-block;padding:4px 0;margin:-4px 0}
+  @media (max-width:767px){#back{display:inline-block;padding:16px 8px;margin:-16px -8px}}   /* phone: 44px or more for the finger, same look */
   .touch{display:none}
   @media (hover:none) and (pointer:coarse){.touch{display:inline}.mouse{display:none}}
   /* a phone: the page is exactly what Safari leaves between its bars, and it does not scroll (lying down it is too low, so there it can) */
@@ -198,7 +200,8 @@ const drop = e => {
   const v = Math.hypot(o.vx, o.vy); if (v > MAX) { o.vx *= MAX / v; o.vy *= MAX / v; } wake();
 };
 // Safari can still tug at a page that does not scroll: not while it all fits
-stage.addEventListener('touchmove', e => { if ((held || !document.documentElement.classList.contains('long') && stage.offsetHeight <= innerHeight) && e.cancelable) e.preventDefault(); }, { passive: false });
+stage.addEventListener('touchmove', e => { if (!held && e.touches[0].clientX < 40) return;   // the phone's own back swipe
+  if ((held || !document.documentElement.classList.contains('long') && stage.offsetHeight <= innerHeight) && e.cancelable) e.preventDefault(); }, { passive: false });
 stage.addEventListener('contextmenu', e => { if (coarse.matches && e.target.className.includes?.('food')) e.preventDefault(); });   // holding a food lifts it, no image menu
 stage.addEventListener('pointerup', drop); stage.addEventListener('pointercancel', drop);
 // back through history returns to the exact spot in Evenings
@@ -254,5 +257,6 @@ if (ask && coarse.matches && !calm.matches) {
 let w0 = innerWidth, rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (innerWidth === w0 && matchMedia('(pointer:coarse)').matches) return; w0 = innerWidth; arrange(); }, 150); });
 Promise.all([document.fonts.ready, ...items.map(o => o.el.decode().catch(() => {}))]).then(() => { measure(); items.forEach(o => { o.x = W / 2; o.y = H / 2; }); arrange(); });
 </script>
+<script src="deslizar.js?v=1" data-back="days-evenings.html?world=evenings#food"></script>
 </body>
 </html>
