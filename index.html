@@ -1572,7 +1572,9 @@ function openGate(world, again) {
 }
 function goTo(world, e, toTop) {
   if (world === body.dataset.world && !toTop) return;
-  const swap = () => { applyWorld(world); if (toTop) (lenis ? lenis.scrollTo(0, { immediate: true }) : scrollTo(0, 0)); buildMotion(); };
+  // the other world always opens from its beginning, never at the height you were at in this one
+  const top = () => { document.getElementById('dstick').scrollLeft = 0; lenis ? lenis.scrollTo(0, { immediate: true, force: true }) : scrollTo(0, 0); };
+  const swap = () => { applyWorld(world); top(); buildMotion(); top(); };
   if (!hasGsap) { swap(); return; }
   if (e && e.currentTarget && e.currentTarget.closest && e.currentTarget.closest('#door')) { openGate(world); return; }
   // the switch moves to the side you chose straight away, before the page changes
