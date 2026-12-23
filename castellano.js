@@ -1,12 +1,13 @@
-// Castellano: if the browser's main language is Spanish, the page opens in Spanish, written by hand.
-// The browser then sees a Spanish page and does not machine-translate it (machine translation came out broken).
+// Castellano, only as a safety net. The site always opens in English, whatever the browser's language.
+// If a page translator (Google, Safari) starts turning it into Spanish, portada-sol.js notices, leaves a note for this visit
+// and reloads: then the page comes in Spanish written by hand, because the machine translation came out broken.
 // ?lang=en or ?lang=es forces one language, to check both.
 (() => {
   const q = new URLSearchParams(location.search).get('lang');
-  const L = (navigator.languages && navigator.languages[0]) || navigator.language || '';
-  if (q ? q !== 'es' : !/^es\b/i.test(L)) return;
+  let asked = false; try { asked = sessionStorage.getItem('castellano') === '1'; } catch (e) {}
+  if (q ? q !== 'es' : !asked) return;
   const root = document.documentElement;
-  root.lang = 'es'; root.dataset.es = '1';
+  root.lang = 'es'; root.dataset.es = '1'; root.setAttribute('translate', 'no');   // already in Spanish: translators leave it alone
 
   const T = {
     // shared: header, footer, buttons
