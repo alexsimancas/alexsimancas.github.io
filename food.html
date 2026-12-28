@@ -240,11 +240,11 @@ const say = t => { if (hint) hint.textContent = t; };
 if (coarse.matches && calm.matches) say('Throw one. Shaking is off while Reduce Motion is on.');
 if (ask && coarse.matches && !calm.matches) {
   // an iPhone only feels the phone after its own question gets a yes, and it only lets a page ask on a tap.
-  // So any tap asks: a short touch on the page, a food or the grid button (dragging a food is not a tap)
+  // So a tap asks while they are loose (page or food), or on "Mess them up". Never on "Put them on the grid" or on the grid: shaking has nothing to do there
   say('Throw one, or tap the screen once and shake your phone.');
   let done = false;
   const first = e => {
-    if (done || (e.target.closest && e.target.closest('a'))) return;
+    if (done || (e.target.closest && e.target.closest('a')) || grid !== btn.contains(e.target)) return;
     let p; try { p = DeviceMotionEvent.requestPermission(); } catch (err) { return; }   // asked right inside the tap, nothing before it
     done = true;
     Promise.resolve(p).then(r => {
@@ -257,6 +257,6 @@ if (ask && coarse.matches && !calm.matches) {
 let w0 = innerWidth, rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (innerWidth === w0 && matchMedia('(pointer:coarse)').matches) return; w0 = innerWidth; arrange(); }, 150); });
 Promise.all([document.fonts.ready, ...items.map(o => o.el.decode().catch(() => {}))]).then(() => { measure(); items.forEach(o => { o.x = W / 2; o.y = H / 2; }); arrange(); });
 </script>
-<script src="deslizar.js?v=1" data-back="days-evenings.html?world=evenings#food"></script>
+<script src="deslizar.js?v=2" data-back="days-evenings.html?world=evenings#food"></script>
 </body>
 </html>

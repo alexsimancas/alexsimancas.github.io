@@ -21,7 +21,7 @@
       if (!s) return; if (e.touches.length > 1) { if (s.on) back(); s = null; return; }
       const t = e.touches[0], dx = t.clientX - s.x, dy = t.clientY - s.y;
       if (!s.on) {
-        if (Math.hypot(dx, dy) < 6) return;
+        if (Math.hypot(dx, dy) < 6) { if (dx > Math.abs(dy) && e.cancelable) e.preventDefault(); return; }   // going right: claim it from the first pixel, or Safari keeps it as a scroll
         if (dx <= 0 || dx < Math.abs(dy) * 1.2) { s = null; return; }   // going down, or to the next image
         s.on = true; area.classList && area.classList.add('leaving');
       }
