@@ -97,8 +97,9 @@
   .app-cover,.cat-cover,.a11y-doc,.grid-cover{--pad:48px}
   @media (max-width:767px){.app-cover,.cat-cover,.a11y-doc,.grid-cover{--pad:24px}}
   .app-cover,.cat-cover,.a11y-doc{position:relative;display:flex !important;justify-content:center;align-items:flex-start;box-sizing:border-box;padding:var(--pad) var(--pad) 0;text-decoration:none;container-type:size}
-  .grid-cover{container-type:size}
-  .grid-cover img{box-sizing:border-box;padding:var(--pad) max(var(--pad),12cqw)}
+  .grid-cover{background:#FFC247 !important;padding:0 !important}   /* the wall brings its own margins: 48 on a computer, 24 on a phone */
+  .grid-cover picture{display:block;width:100%;height:100%}
+  .grid-cover img{display:block;object-fit:cover}
   /* transit app: its logo behind, the home screen on a phone in front */
   .app-cover{background:#01626C !important}
   .app-cover .mark{flex:none;align-self:center;margin:calc(-1 * var(--pad)) -6cqw 0 0;height:min(80cqh,48cqw);width:auto;object-fit:initial}
@@ -623,7 +624,7 @@
     </article>
 
     <article class="project">
-      <a class="shot grid-cover" href="grid.html" aria-label="Illustrations that sit on the same 8 px grid as the app"><img src="prototype-img/grid-cover.svg" alt="Sketch of the illustration grid: old frames at random sizes behind, and in front one 288 by 160 frame with a 240 by 128 live area on an 8 px grid"></a>
+      <a class="shot grid-cover" href="grid.html" aria-label="Illustrations that sit on the same 8 px grid as the app"><picture><source media="(max-width:767px)" srcset="prototype-img/grid-wall-phone.svg?v=3"><img src="prototype-img/grid-wall.svg?v=3" alt="Six flat colour drawings, all in frames of the same size. One frame shows the red 8 px grid the drawings sit on."></picture></a>
       <div class="intro composition-content-body"><div><h3 class="composition-title-heading-xl"><a class="title-link" href="grid.html">Illustrations that sit on the same 8&nbsp;px grid as the&nbsp;app</a></h3><p>A new grid for about 640 wide illustrations, so none needs a custom size.</p></div>
         <dl><dt>My role</dt><dd>Product designer</dd><dt>Team</dt><dd>Cabify Design System</dd><dt>Year</dt><dd>2025</dd></dl></div>
     </article>
