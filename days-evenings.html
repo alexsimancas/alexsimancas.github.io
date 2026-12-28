@@ -575,6 +575,13 @@
   html.by-touch .card .more:focus-visible{border-radius:0}
   @media (max-width:767px){
     .group{padding-top:80px}.ev-hero + .group{padding-top:24px}.cards{row-gap:48px}   /* air between projects, and more before each section, so they read as separate things */
+    /* Days: the counter and its arrows sit above the projects, so it is clear there are more to the right (and the switch never covers them); the next one shows twice as much */
+    .dcount{order:-1;position:sticky;left:var(--spacing-padding-layout-compact);width:calc(100vw - 2 * var(--spacing-padding-layout-compact));margin:0 0 var(--spacing-gap-xs)}
+    .dcount span{margin-right:auto}
+    .dcount button:hover{text-decoration:none}
+    .dcount button{display:block;width:44px;height:44px;margin:0}.dcount button:last-child{margin-right:-12px}
+    .dtrack .project{width:80vw}
+    .dtrack .intro dl{display:block;text-wrap:balance}.dtrack .intro dd{display:inline-block}.dtrack .intro p{text-wrap:pretty}   /* two even lines, never a year on its own */
     .turn-big .turn-stage{width:100vw;height:min(140vw,72dvh)}   /* bigger than in the row, not smaller */
     .turn-big .turn-close{top:0;right:16px;padding:16px 4px;font:400 var(--font-size-xs)/var(--font-line-height-xs) var(--font-family-mono)}   /* same place and letter as the gallery's Close */
   }
@@ -1101,7 +1108,7 @@ function buildMotion() {
     if (!phone) strip = gsap.to(dt, { x: () => -dMax(), ease: 'none',
       scrollTrigger: { trigger: '#dstick', start: 'top 96px', end: () => '+=' + dMax(), pin: true, scrub: 0.6, invalidateOnRefresh: true,
         // settle on a whole project, never half-way between two (matters most on a phone)
-        snap: { snapTo: v => { if (stripHeld) return v; const m = dMax() || 1, f = dt.children[0].offsetLeft, pts = [...dt.children].map(c => Math.min(1, (c.offsetLeft - f) / m)); return pts.reduce((a, b) => Math.abs(b - v) < Math.abs(a - v) ? b : a); }, duration: { min: 0.2, max: 0.5 }, delay: 0.1, ease: 'power1.inOut' },
+        snap: { snapTo: v => { if (stripHeld) return v; const m = dMax() || 1, f = dt.children[0].offsetLeft, pts = [...dt.children].map(c => Math.min(1, (c.offsetLeft - f) / m)); return pts.reduce((a, b) => Math.abs(b - v) < Math.abs(a - v) ? b : a); }, inertia: false, duration: { min: 0.2, max: 0.5 }, delay: 0.1, ease: 'power1.inOut' },
         onUpdate: st => { const i = Math.round(st.progress * (dn - 1)); dc.textContent = `${String(i + 1).padStart(2, '0')} / ${String(dn).padStart(2, '0')}`; stripEnds(i, dn);
           if (stripHeld) { const tw = st.getTween && st.getTween(); if (tw) tw.progress(1); } } } }).scrollTrigger;
     // phone: no pinning (it left a tall empty screen with no button); the gate draws as it scrolls past and Come in is always there
@@ -1560,7 +1567,7 @@ function stripEnds(i, n) { const [a, b] = stripBox.querySelectorAll('.dcount but
   const stop = i => Math.min(max(), cards[i].offsetLeft - cards[0].offsetLeft);
   // how far along the strip we are, in px, and how to move it (without motion it is a plain sideways scroll)
   const at = () => strip ? clamp(scrollY, strip.start, strip.end) - strip.start : stripBox.scrollLeft;
-  const move = (x, opts) => { x = clamp(x, 0, max()); if (strip) lenis.scrollTo(strip.start + x, opts); else stripBox.scrollLeft = x; };
+  const move = (x, opts) => { x = clamp(x, 0, max()); if (strip) lenis.scrollTo(strip.start + x, opts); else if (!wide() && !reduce) stripBox.scrollTo({ left: x, behavior: 'smooth' }); else stripBox.scrollLeft = x; };
   const near = x => cards.reduce((b, c, i) => Math.abs(stop(i) - x) < Math.abs(stop(b) - x) ? i : b, 0);
   const go = i => move(stop(clamp(i, 0, cards.length - 1)), { duration: .7 });
   const wide = () => innerWidth >= 768;
