@@ -71,11 +71,11 @@ function paint(){const alt=at(t)[2];let [x,y]=target();sx=x;sy=y;R=(SMALL()+(BIG
  else{g.save();g.beginPath();g.rect(0,top,W,Y-top);g.clip();g.globalAlpha=.11;for(let i=M;i<=W-M+1;i+=CELL)g.fillRect(Math.round(i),0,1,Y);for(let j=Y-CELL;j>0;j-=CELL)g.fillRect(M,Math.round(j),W-M*2,1);g.restore()}}
  // the path shows only while the sun is in your hand
  trace+=((held?1:0)-trace)*.15;if(trace>.02){g.globalAlpha=.5*trace;g.lineWidth=1;g.beginPath();for(let i=0;i<=200;i++){const [px,py]=at(DAY+(SET-DAY)*i/200);if(Math.hypot(px-at(SET)[0],py-Y)<BIG()+8)break;i?g.lineTo(px,py):g.moveTo(px,py)}g.stroke();g.globalAlpha=1}
- // the two places it can rest, as dashed outlines
+ // the two places it can rest, as dashed outlines. The dashes are drawn one by one: Safari on iPhone ignored setLineDash here
  const nearE=t>SET-.2,b=BIG();gd.classList.toggle('off',t<.6);ge.classList.toggle('off',nearE||t<.12||T<SHOW+1.2);
  if(!intro&&t>.6)cover.classList.add('told');
  const oD=clamp((t-.6)/.12),oE=clamp((SET-.16-t)/.1)*clamp((t-.12)/.1);
- if(oD){g.globalAlpha=oD;g.lineWidth=2;g.setLineDash([8,8]);g.beginPath();g.arc(...home(),SMALL(),0,7);g.stroke();g.setLineDash([])}
+ if(oD){g.globalAlpha=oD;g.lineWidth=2;const [hx,hy]=home(),hr=SMALL(),n=Math.round(Math.PI*hr/8),st=Math.PI*2/n;g.beginPath();for(let i=0;i<n;i++){const a=i*st;g.moveTo(hx+hr*Math.cos(a),hy+hr*Math.sin(a));g.arc(hx,hy,hr,a,a+st/2)}g.stroke()}
  if(oE&&ghost){g.globalAlpha=oE;const k=ghost.width/D;g.save();g.beginPath();g.rect(0,0,W,Y-1);g.clip();if(pGoal<1){g.beginPath();g.moveTo(at(SET)[0],Y);g.arc(at(SET)[0],Y,b*2,Math.PI*.97,Math.PI*(.97+1.06*pGoal));g.clip()}g.drawImage(ghost,at(SET)[0]-k/2,Y-k/2,k,k);g.restore()}g.globalAlpha=1;
  // the horizon: ruled by day, by hand at night
  const k=past?ease(past*1.6):0;if(k<1){g.globalAlpha=1-k;g.fillRect(x*(1-pLine),Y-1,x*pLine+(W-x)*pLine,2)}if(k&&chalk.complete&&chalk.width){g.globalAlpha=k;const ch=14,tw=chalk.width*ch/chalk.height;for(let i=0;i<W;i+=tw)g.drawImage(chalk,i,Y-ch/2,tw+.5,ch)}g.globalAlpha=1;
