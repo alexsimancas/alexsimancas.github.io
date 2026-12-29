@@ -73,7 +73,7 @@
     .hello .head{grid-column:1 / -1}
     .film{grid-column:1 / span 8;grid-row:2;width:100%;min-width:0}
     .me{grid-column:9 / -1;grid-row:2}
-    .words p:first-child{grid-column:1 / span 6}.words p:last-child{grid-column:7 / -1}
+    .words p:first-child{grid-column:1 / span 6}.words p:nth-child(2){grid-column:7 / -1}.words .cv{grid-column:1 / -1;margin-top:0}
   }
   @media (max-width:767px){
     .top{padding:8px 16px}
@@ -81,13 +81,21 @@
     .intro{padding-top:16px;row-gap:24px}
     .film{grid-column:1 / -1}
     .words p:first-child{grid-column:1 / -1;grid-row:3}
-    .words p:last-child{grid-column:7 / -1;grid-row:4;align-self:end}
+    .words p:nth-child(2){grid-column:7 / -1;grid-row:4;align-self:end}
+    .words .cv{grid-row:5}
     .me{grid-column:1 / span 6;grid-row:4}
     .doc{margin-top:56px;row-gap:24px}
     .cols > :nth-child(1){grid-column:1 / -1}.cols > :nth-child(2){grid-column:1 / span 6}.cols > :nth-child(3){grid-column:7 / -1}.cols > :nth-child(4){grid-column:1 / -1}
     .cols a,.cols .copy{padding:12px 0}.cols > div{gap:0}
     .big{margin-top:40px}
   }
+  /* Button: from design-system-preview */
+  .btn{appearance:none;border:0;background:none;color:inherit;margin:0;display:inline-flex;gap:var(--spacing-gap-xs);align-items:center;height:var(--sizing-action-md);padding:0 var(--spacing-gap-md);border-radius:var(--radius-sm);cursor:pointer;text-decoration:none}
+  .btn-primary,.btn-primary:visited{background:var(--color-action-primary);color:var(--color-text-on-action)}
+  .btn-primary:hover{background:var(--color-action-primary-hover);color:var(--color-text-on-action)}
+  body[data-world="evenings"] .btn-primary:hover{background:#fff;color:#111}
+  .btn:focus-visible{outline:2px solid var(--color-state-focus);outline-offset:4px}
+  .words .cv{margin-top:8px}
 </style>
 </head>
 <body data-world="days">
@@ -105,6 +113,7 @@
       <div class="words composition-content-body">
         <p>You'll probably see my work without noticing it: the icons, logos and illustrations all over an app. I'm a product designer and illustrator on a design system team, and I look after those libraries. I add new pieces, fix old ones, and name them so nobody has to search twice.</p>
         <p>Outside work I'm learning to tattoo, where there's no undo.</p>
+        <div class="cv"><a class="btn btn-primary utility-component-button" href="08-cv/web/Alex-Simancas-CV.pdf" download>Download CV (PDF)</a></div>
       </div>
     </div>
     <div class="film">
