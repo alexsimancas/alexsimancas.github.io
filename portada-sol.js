@@ -5,7 +5,7 @@ const RISE=.07,SET=.93,DAY=.33,still=matchMedia('(prefers-reduced-motion:reduce)
 const $=i=>document.getElementById(i),cover=$('top'),sun=$('sun'),root=document.documentElement,gd=$('gd'),ge=$('ge'),time=$('time'),cv=$('c'),g=cv.getContext('2d'),dv=$('disc'),d=dv.getContext('2d');
 // a page shown in Spanish gets the sentence written in Spanish (castellano.js sets data-es), before anything splits it into words
 if(root.dataset.es==='1'){const h=cover.querySelector('h1'),bd=h.querySelector('[data-go="days"]'),be=h.querySelector('[data-go="evenings"]');bd.textContent='días';be.textContent='tardes';h.replaceChildren('Soy Alex. Me paso los ',bd,' encajando ilustraciones en una cuadrícula y las ',be,' dibujando fuera de ella.')}
-const chalk=new Image();chalk.src='prototype-img/cover/chalk.png';
+const chalk=new Image();chalk.src='prototype-img/cover/chalk-line.png';
 let intro=false,T=9,fast=1,lift=0,over=false,mark=0,look=[0,0],lean=[0,0],mine=false,stale=false,begun=false;let CELL=64,M=24,W,H,D,Y,CX,RX,RY,small,t=0,goal=0,v=0,held=false,used=false,boil=false,trace=0,raf=0,was=0,sx,sy,R;
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),ease=x=>{x=clamp(x);return x*x*(3-2*x)};
 const SAY=[[7,'still drawing'],[9,'coffee'],[13.5,'grids'],[15,'lunch'],[18.5,'more grids'],[20.5,'pencils out'],[25,'drawing']];
@@ -14,9 +14,18 @@ function size(){D=Math.min(devicePixelRatio||1,2);W=Math.max(280,cover.clientWid
  Y=Math.round(H*(small?.6:.66));
  // phone: the horizon goes lower, so the sentence ends near the bottom and no empty band is left before the next section
  const h1=cover.querySelector('h1');if(W<768&&h1){Y=Math.round(Math.max(Y,H-h1.offsetHeight-32-48));cover.style.setProperty('--line',Y+'px')}else cover.style.removeProperty('--line');CX=W/2;const big=BIG();RX=small?W*.37:W/2-big-M;RY=Y-(small?168:168);sketch();const b=BIG();ge.style.left=at(SET)[0]+'px';ge.style.width=b*2+'px';ge.style.height=b+'px';const [x,y]=home(),r=SMALL();gd.style.cssText+=';left:'+x+'px;top:'+(y-r)+'px;bottom:auto;width:'+r*2+'px;height:'+r*2+'px'}
-// the evening sun: scribbled in with the chalk from my own drawings. Three takes, so the line is alive
+// the evening sun: scribbled in with the chalk of my own signature (a clean stretch of the 3000 px drawing, laid flat). Three takes, so the line is alive
 let takes=[],ghost=null;const draw=(q,r,th)=>{const pad=28,n=(r+pad)*2,c=document.createElement('canvas');c.width=c.height=n*D;const x=c.getContext('2d');x.setTransform(D,0,0,D,n/2*D,n/2*D);let z=77+q*13;const R=()=>(z=z*16807%2147483647)/2147483647;let off=R()*200;
- const stroke=(P,w)=>{for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]),k=Math.ceil(l/7);for(let j=0;j<k;j++){const f=j/k;x.save();x.translate(a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f);x.rotate(Math.atan2(b[1]-a[1],b[0]-a[0]));off=(off+9)%(chalk.width-12);x.drawImage(chalk,off,0,11,32,-1,-w,9,w*2);x.restore()}}};
+ // the texture runs along the line without a break, in thin slices laid edge to edge ('lighter' adds the two halves of a shared
+ // edge, so no joint shows). Soft bends are rounded; at a sharp corner the chalk turns on the spot
+ const stroke=(P,w)=>{const e=w*2/chalk.height,L=P.length-1,dir=(a,b)=>Math.atan2(b[1]-a[1],b[0]-a[0]),turn=(a,b)=>(b-a+Math.PI*3)%(Math.PI*2)-Math.PI;
+  const put=(x0,y0,a,n)=>{const sw=n/e;x.save();x.translate(x0,y0);x.rotate(a);x.drawImage(chalk,off/e%(chalk.width-sw),0,sw,chalk.height,-n/2,-w,n,w*2);x.restore()};
+  const soft=P.map((p,i)=>i&&i<L&&Math.abs(turn(dir(P[i-1],p),dir(p,P[i+1])))<.8?dir(P[i-1],P[i+1]):null);x.globalCompositeOperation='lighter';
+  for(let i=1,was=null;i<=L;i++){const a=P[i-1],b=P[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]),to=dir(a,b),A=soft[i-1]??to,B=soft[i]??to;if(!l)continue;
+   if(was!==null&&soft[i-1]===null){const z=turn(was,A),m=Math.floor(Math.abs(z)/.15);for(let j=1;j<=m;j++)put(a[0],a[1],was+z*j/(m+1),1.5)}was=B;
+   const at=f=>{const u=f*f,c=u*f,h=[2*c-3*u+1,c-2*u+f,3*u-2*c,c-u];return[0,1].map(n=>h[0]*a[n]+h[1]*l*[Math.cos(A),Math.sin(A)][n]+h[2]*b[n]+h[3]*l*[Math.cos(B),Math.sin(B)][n])};
+   const k=Math.max(1,Math.ceil(l/3));for(let j=0,p=a;j<k;j++){const n=at((j+1)/k),s=Math.hypot(n[0]-p[0],n[1]-p[1]);put((p[0]+n[0])/2,(p[1]+n[1])/2,dir(p,n),s+.25);off+=s;p=n}}
+  x.globalCompositeOperation='source-over'};
  const C=(a,k)=>[Math.cos(a)*k,Math.sin(a)*k];
  if(q===9){for(let i=0,s0=Math.PI*.985;s0<Math.PI*2.02;i++){const P=[],len=(small?.11:.085)+R()*.05;for(let a=0;a<=len;a+=.02)P.push(C(s0+a,r*(1+Math.sin((s0+a)*3)*.008)));stroke(P,th*.62);s0+=len+(small?.1:.05)+R()*.03}return c}
  for(const [k,s0] of [[r*.985,-2.2],[r*.965,.7],[r*1.005,2.4]]){const P=[];for(let a=0;a<6.6;a+=.09)P.push(C(s0+a,k+Math.sin(a*1.3+q*.5+s0)*r*.016+(R()-.5)*1.6));stroke(P,th)}
@@ -69,7 +78,7 @@ function paint(){const alt=at(t)[2];let [x,y]=target();sx=x;sy=y;R=(SMALL()+(BIG
  if(oD){g.globalAlpha=oD;g.lineWidth=2;g.setLineDash([8,8]);g.beginPath();g.arc(...home(),SMALL(),0,7);g.stroke();g.setLineDash([])}
  if(oE&&ghost){g.globalAlpha=oE;const k=ghost.width/D;g.save();g.beginPath();g.rect(0,0,W,Y-1);g.clip();if(pGoal<1){g.beginPath();g.moveTo(at(SET)[0],Y);g.arc(at(SET)[0],Y,b*2,Math.PI*.97,Math.PI*(.97+1.06*pGoal));g.clip()}g.drawImage(ghost,at(SET)[0]-k/2,Y-k/2,k,k);g.restore()}g.globalAlpha=1;
  // the horizon: ruled by day, by hand at night
- const k=past?ease(past*1.6):0;if(k<1){g.globalAlpha=1-k;g.fillRect(x*(1-pLine),Y-1,x*pLine+(W-x)*pLine,2)}if(k&&chalk.complete&&chalk.width){g.globalAlpha=k;const s=.5,ch=32*s,tw=chalk.width*s;for(let i=0;i<W;i+=tw)g.drawImage(chalk,i,Y-ch/2,tw+.5,ch)}g.globalAlpha=1;
+ const k=past?ease(past*1.6):0;if(k<1){g.globalAlpha=1-k;g.fillRect(x*(1-pLine),Y-1,x*pLine+(W-x)*pLine,2)}if(k&&chalk.complete&&chalk.width){g.globalAlpha=k;const ch=14,tw=chalk.width*ch/chalk.height;for(let i=0;i<W;i+=tw)g.drawImage(chalk,i,Y-ch/2,tw+.5,ch)}g.globalAlpha=1;
  const grab=Math.max(48,R);sun.style.width=sun.style.height=grab*2+'px';sun.style.transform='translate('+(x-grab)+'px,'+(y-grab)+'px)';sun.style.clipPath=y+grab>Y+24?'inset(-8px -8px '+Math.max(0,y+grab-Y-24)+'px -8px)':'none';sun.style.setProperty('--k',(R/grab).toFixed(3));sun.classList.toggle('beat',!touched&&!intro&&!held&&Math.abs(goal-DAY)<.002&&Math.abs(t-DAY)<.01);
  const h=hour(),m=Math.floor(h*6+.001)*10;time.textContent=''+String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')+', '+SAY.find(s=>h<s[0])[1];
  const w=night>Y*.98||past?'evenings':'days';
